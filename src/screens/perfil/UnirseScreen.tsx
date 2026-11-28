@@ -135,13 +135,15 @@ function Invitacion({ codigo }: { codigo: string | null }) {
   const nombre =
     unido?.iglesia ??
     (revision.estado === "valido" ? revision.iglesia : undefined);
+  // invitacion a una sala: si ya es de esa iglesia, solo entra a la sala
+  const deIglesia = nombre ?? iglesia?.sede ?? "tu iglesia";
 
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.centro}>
         <View style={[styles.icono, invalido && styles.iconoError]}>
           <Octicons
-            name={invalido ? "x" : listo ? "check" : "mail"}
+            name={invalido ? "x" : listo ? "check" : sala ? "people" : "mail"}
             size={28}
             color="#FFFFFF"
           />
@@ -151,18 +153,22 @@ function Invitacion({ codigo }: { codigo: string | null }) {
             ? "Código no válido"
             : listo
               ? "¡Bienvenido!"
-              : "Te invitaron"}
+              : sala
+                ? `Sala ${sala}`
+                : "Te invitaron"}
         </Text>
         <Text style={styles.texto}>
           {invalido
             ? "Este enlace ya no sirve o está incompleto. Pídele uno nuevo a tu pastor."
             : listo
-              ? `Te uniste a ${nombre ?? iglesia?.sede ?? "tu iglesia"}${
-                  sala ? ` y a la sala de ${sala}` : ""
-                }.`
-              : `Únete a ${nombre ?? "tu iglesia"}${
-                  sala ? ` (sala ${sala})` : ""
-                } con el código ${codigo}.`}
+              ? sala
+                ? `Ya estás en la sala ${sala} de ${deIglesia}.`
+                : `Te uniste a ${deIglesia}.`
+              : sala
+                ? yaEsMia
+                  ? `Te invitaron a la sala ${sala} de ${deIglesia}.`
+                  : `Te invitaron a la sala ${sala} de ${deIglesia}. Al unirte, también entras a la iglesia.`
+                : `Únete a ${deIglesia} con el código ${codigo}.`}
         </Text>
         {!invalido && !listo && (
           <Pressable
@@ -174,7 +180,11 @@ function Invitacion({ codigo }: { codigo: string | null }) {
             ]}
           >
             <Text style={styles.botonTexto}>
-              {uniendo ? "Uniéndote…" : "Unirme a mi iglesia"}
+              {uniendo
+                ? "Uniéndote…"
+                : sala
+                  ? "Unirme a la sala"
+                  : "Unirme a mi iglesia"}
             </Text>
           </Pressable>
         )}

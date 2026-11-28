@@ -71,9 +71,13 @@ export const mensajeInvitacion = (
   codigo: string,
   sala?: string,
 ) =>
-  `Únete a ${iglesia}${sala ? ` (sala ${sala})` : ""} en la app Congrega 🙌\n\n` +
-  `1. Descárgala o ábrela aquí: ${enlaceDeCodigo(codigo)}\n` +
-  `2. En «Únete a tu iglesia» escribe tu código: ${codigoVisible(codigo)}`;
+  sala
+    ? `Únete a la sala ${sala} de ${iglesia} en la app Congrega 🙌\n\n` +
+      `1. Ábrela aquí (o descárgala): ${enlaceDeCodigo(codigo)}\n` +
+      `2. O en Perfil › «Tengo un código» escribe: ${codigoVisible(codigo)}`
+    : `Únete a ${iglesia} en la app Congrega 🙌\n\n` +
+      `1. Descárgala o ábrela aquí: ${enlaceDeCodigo(codigo)}\n` +
+      `2. En «Únete a tu iglesia» escribe tu código: ${codigoVisible(codigo)}`;
 
 export const enlaceDeCodigo = (codigo: string) => {
   // con "/" al final: sin ella el servidor responde 404 (igual carga en el

@@ -7,11 +7,16 @@ import {
   TEXT,
 } from "@/constants/constans";
 import HojaCompartir from "@/screens/perfil/HojaCompartir";
-import { generarCodigo, useEsPastor, useEstudios } from "@/store/estudios";
+import {
+  asegurarCodigo,
+  refrescarCodigos,
+  useEsPastor,
+  useEstudios,
+} from "@/store/estudios";
 import { Grupo } from "@/types/typesComunidad";
 import { codigoVisible, mensajeInvitacion } from "@/utils/invitacion";
 import Octicons from "@expo/vector-icons/Octicons";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 // En "Editar sala" (solo el pastor): el codigo para invitar a ESTA sala y
@@ -21,6 +26,11 @@ export default function CodigoDeSala({ sala }: { sala: Grupo }) {
   const esPastor = useEsPastor();
   const { codigos, iglesia } = useEstudios("codigos", "iglesia");
   const [compartiendo, setCompartiendo] = useState(false);
+  // muestra el codigo que hay en el servidor (el mismo de siempre, o el
+  // nuevo si se renovo en otro telefono)
+  useEffect(() => {
+    if (esPastor) refrescarCodigos();
+  }, [esPastor, sala.id]);
   if (!esPastor || sala.id === "general") return null;
   const codigo = codigos[sala.id]?.codigo;
   const usos = codigos[sala.id]?.usos ?? 0;
@@ -56,7 +66,7 @@ export default function CodigoDeSala({ sala }: { sala: Grupo }) {
         </Pressable>
       ) : (
         <Pressable
-          onPress={() => generarCodigo(sala.id)}
+          onPress={() => asegurarCodigo(sala.id)}
           style={({ pressed }) => [styles.boton, pressed && styles.presionado]}
         >
           <Text style={styles.botonTexto}>Crear código</Text>

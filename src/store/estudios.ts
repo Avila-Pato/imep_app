@@ -1386,6 +1386,26 @@ export function generarCodigo(grupo: GrupoId) {
   // con servidor NUNCA se inventa uno local: nadie mas podria usarlo
 }
 
+// Trae los codigos que hay en el servidor (la verdad): si el pastor lo
+// renovo en otro telefono se ve el nuevo; si no, siempre el mismo
+export function refrescarCodigos() {
+  if (!conectado()) return;
+  const id = useStore.getState().iglesia?.id;
+  if (!esUuid(id)) return;
+  codigosDe(id)
+    .then((filas) => {
+      if (!filas || useStore.getState().iglesia?.id !== id) return;
+      const delServidor = Object.fromEntries(
+        filas.map((c) => [
+          c.sala,
+          { codigo: c.codigo, creado: c.creado, usos: c.usos, enServidor: true },
+        ]),
+      );
+      cambiar(() => ({ codigos: delServidor }));
+    })
+    .catch((e) => console.warn("[supabase]", e?.message ?? e));
+}
+
 // Que el pastor tenga su codigo a mano SIN cambiarlo: si en el servidor ya
 // hay uno (lo creo antes, en este u otro telefono) se usa ese. Solo se crea
 // uno si no existe. (Renovar borra el anterior: los enlaces que ya mando

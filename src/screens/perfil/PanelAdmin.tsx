@@ -17,6 +17,7 @@ import ModalIglesia from "@/screens/(tab)/components/ModalIglesia";
 import ModalNuevaSala from "@/screens/(tab)/components/ModalNuevaSala";
 import {
   asegurarCodigo,
+  refrescarCodigos,
   generarCodigo,
   useEstudios,
   useGrupos,
@@ -92,6 +93,11 @@ export default function PanelAdmin({ esPastor }: { esPastor: boolean }) {
     .size;
   useEffect(() => {
     if (esPastor) cargarDenuncias(iglesia?.id);
+  }, [esPastor, iglesia?.id]);
+
+  // los codigos de verdad son los del servidor (renovados en otro telefono)
+  useEffect(() => {
+    if (esPastor) refrescarCodigos();
   }, [esPastor, iglesia?.id]);
 
   // el pastor siempre tiene un codigo de la iglesia listo para compartir
@@ -473,7 +479,7 @@ function FilaCodigo({
         </>
       ) : (
         <Pressable
-          onPress={() => generarCodigo(grupo)}
+          onPress={() => asegurarCodigo(grupo)}
           style={({ pressed }) => [styles.crear, pressed && styles.presionado]}
         >
           <Text style={styles.crearTexto}>Crear código</Text>

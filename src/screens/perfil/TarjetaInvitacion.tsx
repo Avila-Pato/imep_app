@@ -39,11 +39,14 @@ export default function TarjetaInvitacion({
         <Text style={styles.marcaTexto}>CONGREGA</Text>
       </View>
 
-      <Text style={styles.invita}>Te invitamos a</Text>
-      <Text style={styles.iglesia} numberOfLines={2}>
-        {iglesia}
+      {/* a una sala: la sala es lo principal (la iglesia va debajo) */}
+      <Text style={styles.invita}>
+        {sala ? "Te invitamos a la sala" : "Te invitamos a"}
       </Text>
-      {!!sala && <Text style={styles.sala}>Sala {sala}</Text>}
+      <Text style={styles.iglesia} numberOfLines={2}>
+        {sala || iglesia}
+      </Text>
+      {!!sala && <Text style={styles.sala}>de {iglesia}</Text>}
 
       {/* QR + codigo */}
       <View style={styles.qrFila}>
@@ -64,14 +67,32 @@ export default function TarjetaInvitacion({
 
       {/* como entrar */}
       <Text style={[styles.etiqueta, styles.comoEntrar]}>CÓMO ENTRAR</Text>
-      <Paso n={1} texto="Descarga la app Congrega" />
-      <Paso n={2} texto="Ábrela y llega a «Únete a tu iglesia»" />
-      <Paso n={3} texto="Escribe tu código aquí:" />
+      {sala ? (
+        <>
+          <Paso n={1} texto="Abre la app Congrega (o descárgala)" />
+          <Paso n={2} texto="Toca el enlace, o ve a Perfil › Tengo un código" />
+          <Paso n={3} texto="Escribe tu código aquí:" />
+        </>
+      ) : (
+        <>
+          <Paso n={1} texto="Descarga la app Congrega" />
+          <Paso n={2} texto="Ábrela y llega a «Únete a tu iglesia»" />
+          <Paso n={3} texto="Escribe tu código aquí:" />
+        </>
+      )}
 
       {/* el campo de la app, con el codigo escrito */}
       <View style={styles.campoTitulo}>
         <Text style={styles.campoTituloTexto}>
-          Únete a tu <Text style={styles.cursiva}>iglesia</Text>
+          {sala ? (
+            <>
+              Tengo un <Text style={styles.cursiva}>código</Text>
+            </>
+          ) : (
+            <>
+              Únete a tu <Text style={styles.cursiva}>iglesia</Text>
+            </>
+          )}
         </Text>
       </View>
       <View style={styles.campo}>
