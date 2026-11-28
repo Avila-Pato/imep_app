@@ -24,6 +24,7 @@ import AccionesVersiculo, {
   SeleccionBiblia,
 } from "./components/AccionesVersiculo";
 import BibliaView from "./components/BibliaView";
+import SelectorLibro from "@/screens/biblia/SelectorLibro";
 
 // Alto aprox. de las opciones de arriba (libro, version, Para ti, letra)
 const ALTO_OPCIONES = 240;
@@ -61,7 +62,12 @@ export default function BibliaScreen() {
     libro: number;
     capitulo: number;
   } | null>(null);
-  const biblia = useRef<{ irCapitulo: (c: number) => void }>(null);
+  const biblia = useRef<{
+    irCapitulo: (c: number) => void;
+    irA: (libro: number, capitulo: number) => void;
+  }>(null);
+  // el selector de libro y capitulo, abierto desde la barra de abajo
+  const [eligiendo, setEligiendo] = useState(false);
   const total = leyendo ? CAPITULOS_BIBLIA[leyendo.libro - 1] : 0;
 
   return (
@@ -165,15 +171,23 @@ export default function BibliaScreen() {
             >
               <Octicons name="chevron-left" size={22} color={PRIMARY} />
             </Pressable>
-            {/* tocar el nombre: vuelve al principio del capitulo */}
+            {/* tocar el nombre: elegir otro libro y capitulo (la flechita
+                lo indica). Las flechas de los lados siguen cambiando de a uno */}
             <Pressable
-              onPress={arriba}
-              style={styles.flex}
-              accessibilityLabel="Volver al principio del capítulo"
+              onPress={() => setEligiendo(true)}
+              hitSlop={{ top: 8, bottom: 8 }}
+              style={({ pressed }) => [
+                styles.flex,
+                styles.navCentro,
+                pressed && styles.presionado,
+              ]}
+              accessibilityLabel="Elegir libro y capítulo"
             >
+              <Octicons name="book" size={14} color={TEXT} />
               <Text style={styles.navTexto} numberOfLines={1}>
                 {LIBROS_BIBLIA[leyendo.libro - 1]} {leyendo.capitulo}
               </Text>
+              <Octicons name="chevron-down" size={14} color={TEXT} />
             </Pressable>
             <Pressable
               onPress={() => biblia.current?.irCapitulo(leyendo.capitulo + 1)}
@@ -190,6 +204,20 @@ export default function BibliaScreen() {
             </Pressable>
           </View>
         </View>
+      )}
+
+      {/* Elegir libro y capitulo desde la barra de abajo */}
+      {leyendo && (
+        <SelectorLibro
+          visible={eligiendo}
+          libro={leyendo.libro}
+          capitulo={leyendo.capitulo}
+          onElegir={(l, c) => {
+            setEligiendo(false);
+            biblia.current?.irA(l, c);
+          }}
+          onCerrar={() => setEligiendo(false)}
+        />
       )}
 
       {/* Acciones de los versiculos tocados (flota sobre el tabbar) */}
@@ -297,6 +325,14 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: TEXT,
     textAlign: "center",
+    flexShrink: 1,
+  },
+  navCentro: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    alignSelf: "stretch",
   },
   safe: {
     flex: 1,

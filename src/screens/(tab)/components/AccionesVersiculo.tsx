@@ -4,12 +4,14 @@ import {
   DARK_BG,
   FUENTE,
   LIBROS_BIBLIA,
+  PRIMARY,
   SPACING,
   SURFACE,
   TEXT,
 } from "@/constants/constans";
 import { Verso } from "@/services/biblia";
 import {
+  borrarVersiculo,
   guardarVersiculo,
   resaltar,
   useEsPastor,
@@ -61,7 +63,11 @@ type Props = {
 
 // Barra que aparece al tocar versiculos: resaltar, guardar, copiar, compartir, orar
 export default function AccionesVersiculo({ seleccion, onListo }: Props) {
-  const { resaltados, iglesia } = useEstudios("resaltados", "iglesia");
+  const { resaltados, iglesia, versiculos } = useEstudios(
+    "resaltados",
+    "iglesia",
+    "versiculos",
+  );
   const esPastor = useEsPastor();
   // mandar el versiculo a un chat: primero se elige la sala
   const [eligiendo, setEligiendo] = useState(false);
@@ -84,6 +90,9 @@ export default function AccionesVersiculo({ seleccion, onListo }: Props) {
   const claves = seleccion.versos.map((v) =>
     claveVerso(seleccion.libro, seleccion.capitulo, v.numero),
   );
+  // ya esta en "Versículos y oraciones": el boton lo muestra marcado
+  const idGuardado = claves.join("_");
+  const guardado = versiculos.some((v) => v.id === idGuardado);
   // color actual (si todos tienen el mismo)
   const colorActual = claves.every(
     (k) => resaltados[k] === resaltados[claves[0]],
@@ -105,16 +114,28 @@ export default function AccionesVersiculo({ seleccion, onListo }: Props) {
     id: string;
     label: string;
     icono:
-      "bookmark" | "copy" | "share-android" | "heart" | "comment-discussion";
+      | "bookmark"
+      | "bookmark-filled"
+      | "copy"
+      | "share-android"
+      | "heart"
+      | "comment-discussion";
+    activo?: boolean;
     onPress: () => void;
   }[] = [
     {
       id: "guardar",
-      label: "Guardar",
-      icono: "bookmark",
+      label: guardado ? "Guardado" : "Guardar",
+      icono: guardado ? "bookmark-filled" : "bookmark",
+      activo: guardado,
       onPress: () => {
+        // tocar de nuevo lo quita de guardados
+        if (guardado) {
+          borrarVersiculo(idGuardado);
+          return avisar("Quitado de tu perfil");
+        }
         guardarVersiculo({
-          id: claves.join("_"),
+          id: idGuardado,
           cita,
           texto,
           fecha: new Date().toISOString(),
@@ -246,8 +267,14 @@ export default function AccionesVersiculo({ seleccion, onListo }: Props) {
               pressed && styles.presionado,
             ]}
           >
-            <Octicons name={a.icono} size={18} color={TEXT} />
-            <Text style={styles.accionTexto}>{a.label}</Text>
+            <Octicons
+              name={a.icono}
+              size={18}
+              color={a.activo ? PRIMARY : TEXT}
+            />
+            <Text style={[styles.accionTexto, a.activo && { color: PRIMARY }]}>
+              {a.label}
+            </Text>
           </Pressable>
         ))}
       </ScrollView>

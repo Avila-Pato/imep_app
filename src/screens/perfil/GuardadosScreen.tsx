@@ -13,6 +13,9 @@ import {
 import { borrarVersiculo, useEstudios } from "@/store/estudios";
 import { confirmar } from "@/utils/confirmar";
 import Octicons from "@expo/vector-icons/Octicons";
+import HojaAbrirVersiculo from "@/components/HojaAbrirVersiculo";
+import { VersoParaAbrir } from "@/utils/abrirEnBiblia";
+import { useState } from "react";
 import { Href, router } from "expo-router";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -20,6 +23,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 // Versiculos guardados y oraciones escritas con ellos (desde el Perfil).
 // Lista virtual: aunque sean muchos, solo se dibujan los que se ven
 export default function GuardadosScreen() {
+  // versiculo tocado: hoja para leerlo en la Biblia
+  const [abierto, setAbierto] = useState<VersoParaAbrir | null>(null);
   const { versiculos } = useEstudios("versiculos");
   const lista = [...versiculos].sort((a, b) => b.fecha.localeCompare(a.fecha));
 
@@ -60,13 +65,13 @@ export default function GuardadosScreen() {
           </View>
         }
         renderItem={({ item: v }) => {
-          const [libro, capitulo] = v.id.split("-");
+          // "1-1-2_1-1-3" o "...-oracion": el primer versiculo
+          const [libro, capitulo, verso] = v.id.split("_")[0].split("-");
           return (
+            // tocar: hoja con la opcion de leerlo en la Biblia normal
             <Pressable
               onPress={() =>
-                router.push(
-                  `/versiculos?libro=${libro}&capitulo=${capitulo}&modo=capitulo` as Href,
-                )
+                setAbierto({ cita: v.cita, texto: v.texto, libro, capitulo, verso })
               }
               style={({ pressed }) => [
                 styles.tarjeta,
@@ -108,6 +113,7 @@ export default function GuardadosScreen() {
           );
         }}
       />
+      <HojaAbrirVersiculo verso={abierto} onCerrar={() => setAbierto(null)} />
     </SafeAreaView>
   );
 }

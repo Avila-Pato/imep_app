@@ -51,14 +51,7 @@ const TIPOS: {
       "Un mensaje corto para todo el grupo: un cambio de horario, una reunión, algo que deben saber.",
     boton: "Enviar aviso",
   },
-  {
-    id: "devocional",
-    label: "Devocional",
-    icono: "book",
-    ayuda:
-      "Una palabra para todo el grupo: un versículo y lo que Dios te mostró en él.",
-    boton: "Publicar devocional",
-  },
+  // "Devocional" se quito (mucho para el lider); los ya enviados se siguen viendo
   {
     id: "encuentro",
     label: "Encuentro",
@@ -69,7 +62,7 @@ const TIPOS: {
   },
   {
     id: "memorizar",
-    label: "Para memorizar",
+    label: "Memorizar",
     icono: "mortar-board",
     ayuda:
       "Un versículo para aprender de memoria con un juego (completar y ordenar). Ves quiénes ya lo aprendieron.",
@@ -599,7 +592,7 @@ const styles = StyleSheet.create({
   },
   tipo: {
     flexGrow: 1,
-    flexBasis: "45%",
+    flexBasis: "30%", // los 3 en una fila
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",

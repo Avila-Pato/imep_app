@@ -139,6 +139,37 @@ export default function ModalNuevaSala({
     setLiderId(n ? id : undefined);
     setDespues(false);
   };
+  // mas lideres: los otros que guian la sala con el (sus "ayudantes": pueden
+  // lo mismo: publicar, la palabra de la semana y aprobar peticiones)
+  const [colideres, setColideres] = useState<{ nombre: string; id?: string }[]>(
+    () => {
+      const nombres = sala?.ayudantes ?? [];
+      const ids = sala?.ayudantesIds ?? [];
+      return nombres.map((nombre, i) => ({
+        nombre,
+        id: ids.length === nombres.length ? ids[i] : undefined,
+      }));
+    },
+  );
+  const mismo = (
+    a: { nombre: string; id?: string },
+    b: { nombre: string; id?: string },
+  ) => (a.id && b.id ? a.id === b.id : igualNombre(a.nombre, b.nombre));
+  // tocar a alguien: sin lider -> es el lider; si ya hay -> se suma (o se
+  // quita si ya estaba). Si se quita al lider, el siguiente pasa a serlo
+  const tocarPersona = (p: { nombre: string; id?: string }) => {
+    const elLider = lider ? { nombre: lider, id: liderId } : null;
+    if (elLider && mismo(elLider, p)) {
+      const [siguiente, ...resto] = colideres;
+      setColideres(resto);
+      return elegirLider(siguiente?.nombre ?? null, siguiente?.id);
+    }
+    if (colideres.some((c) => mismo(c, p))) {
+      return setColideres((cs) => cs.filter((c) => !mismo(c, p)));
+    }
+    if (!lider) return elegirLider(p.nombre, p.id);
+    setColideres((cs) => [...cs, { nombre: p.nombre, id: p.id }]);
+  };
   const [funciones, setFunciones] = useState({
     ...TODAS,
     ...sala?.funciones,
@@ -193,7 +224,11 @@ export default function ModalNuevaSala({
           : `${i + 1}`
         : undefined,
     })),
-    ...[...invitados, ...(lider && !liderId ? [lider] : [])]
+    ...[
+      ...invitados,
+      ...(lider && !liderId ? [lider] : []),
+      ...colideres.filter((c) => !c.id).map((c) => c.nombre),
+    ]
       .filter(
         (n, i, todos) =>
           n !== yoNombre &&
@@ -219,6 +254,7 @@ export default function ModalNuevaSala({
     setTono(TONOS[0]);
     setLider(null);
     setLiderId(undefined);
+    setColideres([]);
     setDespues(false);
     setOtro("");
     setFunciones(TODAS);
@@ -239,6 +275,17 @@ export default function ModalNuevaSala({
       tono,
       lider: lider ?? undefined,
       liderId: lider ? liderId : undefined,
+      // los demas lideres (si no se saben todas sus cuentas, el servidor
+      // las busca por el nombre)
+      ...(comoLider
+        ? {}
+        : {
+            ayudantes: lider ? colideres.map((c) => c.nombre) : [],
+            ayudantesIds:
+              lider && colideres.every((c) => c.id)
+                ? colideres.map((c) => c.id!)
+                : undefined,
+          }),
       funciones,
       tipo,
       foto: foto || undefined,
@@ -545,17 +592,17 @@ export default function ModalNuevaSala({
                             </View>
                             <Text style={styles.seccionTitulo}>
                               {pideLider
-                                ? "Líder de la sala"
-                                : "Líder (opcional)"}
+                                ? "Líderes de la sala"
+                                : "Líderes (opcional)"}
                             </Text>
                           </View>
 
                           {/* Quien guia la sala */}
                           <Text style={styles.ayuda}>
-                            Administra la sala: publica avisos, da la palabra de
-                            la semana y aprueba las peticiones de oración. Tú
-                            siempre puedes hacerlo también. Después, el líder
-                            puede elegir ayudantes desde Miembros.
+                            Administran la sala: publican avisos, dan la palabra
+                            de la semana y aprueban las peticiones de oración.
+                            Puedes elegir a varios: el primero queda como líder
+                            principal. Tú siempre puedes hacerlo también.
                           </Text>
                           <View style={styles.opciones}>
                             {pideLider && (
@@ -563,6 +610,7 @@ export default function ModalNuevaSala({
                                 onPress={() => {
                                   setLider(null);
                                   setLiderId(undefined);
+                                  setColideres([]);
                                   setDespues(true);
                                 }}
                                 style={[
@@ -587,15 +635,14 @@ export default function ModalNuevaSala({
                               </Pressable>
                             )}
                             {personas.map((p) => {
-                              const activo = p.clave === claveLider;
+                              const esPrincipal = p.clave === claveLider;
+                              const activo =
+                                esPrincipal ||
+                                colideres.some((c) => mismo(c, p));
                               return (
                                 <Pressable
                                   key={p.clave}
-                                  onPress={() =>
-                                    activo
-                                      ? elegirLider(null)
-                                      : elegirLider(p.nombre, p.id)
-                                  }
+                                  onPress={() => tocarPersona(p)}
                                   style={[
                                     styles.persona,
                                     activo && styles.personaActiva,
@@ -616,6 +663,11 @@ export default function ModalNuevaSala({
                                     ]}
                                   >
                                     {p.nombre}
+                                    {esPrincipal && colideres.length > 0 && (
+                                      <Text style={styles.personaDetalle}>
+                                        {" · líder"}
+                                      </Text>
+                                    )}
                                     {!!p.detalle && (
                                       <Text style={styles.personaDetalle}>
                                         {` · ${p.detalle}`}
@@ -631,7 +683,7 @@ export default function ModalNuevaSala({
                             onChangeText={setOtro}
                             onSubmitEditing={() => {
                               const limpio = otro.trim().replace(/\s+/g, " ");
-                              if (limpio) elegirLider(limpio);
+                              if (limpio) tocarPersona({ nombre: limpio });
                               setOtro("");
                             }}
                             placeholder="U escribe su nombre"

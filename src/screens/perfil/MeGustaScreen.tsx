@@ -12,6 +12,9 @@ import {
 } from "@/constants/constans";
 import { alternarMeGusta, useEstudios } from "@/store/estudios";
 import Octicons from "@expo/vector-icons/Octicons";
+import HojaAbrirVersiculo from "@/components/HojaAbrirVersiculo";
+import { VersoParaAbrir } from "@/utils/abrirEnBiblia";
+import { useState } from "react";
 import { Href, router } from "expo-router";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -19,6 +22,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 // Todos los versiculos con "me gusta" (desde el Perfil). Lista virtual:
 // aunque sean miles, solo se dibujan los que se ven
 export default function MeGustaScreen() {
+  // versiculo tocado: hoja para leerlo en la Biblia
+  const [abierto, setAbierto] = useState<VersoParaAbrir | null>(null);
   const { meGusta, meGustaTextos } = useEstudios("meGusta", "meGustaTextos");
   const gustados = meGusta
     .map((clave) => ({ clave, ...meGustaTextos[clave] }))
@@ -63,13 +68,12 @@ export default function MeGustaScreen() {
           </View>
         }
         renderItem={({ item: g }) => {
-          const [libro, capitulo] = g.clave.split("-");
+          const [libro, capitulo, verso] = g.clave.split("-");
           return (
+            // tocar: hoja con la opcion de leerlo en la Biblia normal
             <Pressable
               onPress={() =>
-                router.push(
-                  `/versiculos?libro=${libro}&capitulo=${capitulo}&modo=capitulo` as Href,
-                )
+                setAbierto({ cita: g.cita, texto: g.texto, libro, capitulo, verso })
               }
               style={({ pressed }) => [
                 styles.tarjeta,
@@ -94,6 +98,7 @@ export default function MeGustaScreen() {
           );
         }}
       />
+      <HojaAbrirVersiculo verso={abierto} onCerrar={() => setAbierto(null)} />
     </SafeAreaView>
   );
 }

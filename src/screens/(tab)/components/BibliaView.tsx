@@ -35,10 +35,12 @@ import {
 } from "react";
 import {
   BackHandler,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
   TextInput,
+  ToastAndroid,
   View,
 } from "react-native";
 import { Href, router, useFocusEffect } from "expo-router";
@@ -159,7 +161,10 @@ type Props = {
   // el capitulo que se esta leyendo (null = en el indice): la barra fija
   // "‹ Génesis 1 ›" de la pantalla lo muestra y cambia con ref.irCapitulo
   onCapitulo?: (c: { libro: number; capitulo: number } | null) => void;
-  ref?: Ref<{ irCapitulo: (capitulo: number) => void }>;
+  ref?: Ref<{
+    irCapitulo: (capitulo: number) => void;
+    irA: (libro: number, capitulo: number) => void;
+  }>;
 };
 
 // Biblia completa: libros -> capitulos -> lectura del capitulo
@@ -204,6 +209,8 @@ export default function BibliaView({
       if (c < 1 || c > CAPITULOS_BIBLIA[libro - 1]) return;
       ir(libro, c, c > capitulo ? "izquierda" : "derecha");
     },
+    // desde la barra de abajo: otro libro / capitulo (el selector)
+    irA: (l: number, c: number) => ir(l, c),
   }));
 
   // Volver un nivel: lectura -> capitulos -> indice (false = ya esta arriba)
@@ -217,12 +224,36 @@ export default function BibliaView({
     return true;
   }, [libro, capitulo, onNavegar, onSeleccion]);
 
-  // Boton "atras" del telefono (Android), solo con esta pantalla a la vista
+  // Boton "atras" del telefono (Android), solo con esta pantalla a la vista.
+  // Leyendo NO se va a los capitulos ni a los libros (se tocaba sin querer):
+  // 1) si hay versiculos tocados, se sueltan; 2) avisa "otra vez para
+  // salir"; 3) un segundo "atras" (en 2 s) cierra la app
+  const ultimoAtras = useRef(0);
+  const atras = useCallback(() => {
+    if (!libro || !capitulo) return volver();
+    if (seleccion) {
+      onSeleccion(null);
+      return true;
+    }
+    const ahora = Date.now();
+    if (ahora - ultimoAtras.current < 2000) {
+      BackHandler.exitApp();
+      return true;
+    }
+    ultimoAtras.current = ahora;
+    if (Platform.OS === "android") {
+      ToastAndroid.show(
+        "Presiona atrás otra vez para salir",
+        ToastAndroid.SHORT,
+      );
+    }
+    return true;
+  }, [libro, capitulo, seleccion, onSeleccion, volver]);
   useFocusEffect(
     useCallback(() => {
-      const sub = BackHandler.addEventListener("hardwareBackPress", volver);
+      const sub = BackHandler.addEventListener("hardwareBackPress", atras);
       return () => sub.remove();
-    }, [volver]),
+    }, [atras]),
   );
 
   // Deslizar a la derecha = volver, como pasar la hoja hacia atras
