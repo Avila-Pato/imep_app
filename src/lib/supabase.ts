@@ -1,4 +1,5 @@
 import "./instalarAlmacen"; // localStorage (telefono: expo-sqlite)
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createClient } from "@supabase/supabase-js";
 import { AppState, Platform } from "react-native";
 
@@ -14,11 +15,45 @@ const clave = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 // ahi no se crea el cliente; en el navegador si
 const armandoWeb = Platform.OS === "web" && typeof window === "undefined";
 
+// Donde queda la sesion. Normalmente en localStorage (SQLite). En algunos
+// telefonos SQLite no carga ("NativeDatabase ... NoClassDefFoundError":
+// instalacion incompleta) y sin donde guardar la sesion fallaba TODO
+// (Google, el codigo de invitacion...). Ahi se usa AsyncStorage, que no
+// depende de SQLite de Expo
+let sqliteRoto = false;
+const probar = <T>(f: () => T): T | undefined => {
+  if (sqliteRoto || typeof localStorage === "undefined") return undefined;
+  try {
+    return f();
+  } catch (e) {
+    sqliteRoto = true;
+    console.warn("[almacen] SQLite no disponible, uso AsyncStorage", e);
+    return undefined;
+  }
+};
+const almacen = {
+  async getItem(clave: string) {
+    const v = probar(() => localStorage.getItem(clave));
+    return v ?? (await AsyncStorage.getItem(clave));
+  },
+  async setItem(clave: string, valor: string) {
+    const ok = probar(() => {
+      localStorage.setItem(clave, valor);
+      return true;
+    });
+    if (!ok) await AsyncStorage.setItem(clave, valor);
+  },
+  async removeItem(clave: string) {
+    probar(() => localStorage.removeItem(clave));
+    await AsyncStorage.removeItem(clave).catch(() => {});
+  },
+};
+
 export const supabase =
   url && clave && !armandoWeb
     ? createClient(url, clave, {
         auth: {
-          storage: localStorage, // la sesion queda guardada en el telefono
+          storage: almacen, // la sesion queda guardada en el telefono
           autoRefreshToken: true,
           persistSession: true,
           detectSessionInUrl: false,
