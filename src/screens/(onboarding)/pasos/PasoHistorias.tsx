@@ -60,12 +60,13 @@ export default function PasoHistorias({
   const [actual, setActual] = useState(0);
   const zoom = useSharedValue(1);
   const [entrando, setEntrando] = useState(false);
-  const [error, setError] = useState(false);
+  // por que fallo (se muestra chiquito: sirve para saber que paso)
+  const [error, setError] = useState<string | null>(null);
 
   // "Ya tengo cuenta": entra con Google y recupera su perfil y su iglesia
   const yaTengoCuenta = async () => {
     if (entrando) return;
-    setError(false);
+    setError(null);
     setEntrando(true);
     try {
       if ((await entrarConGoogle()) === "cancelado") return;
@@ -77,7 +78,12 @@ export default function PasoHistorias({
       onSeguir();
     } catch (e) {
       console.warn("[supabase]", (e as Error)?.message ?? e);
-      setError(true);
+      const msg = String((e as Error)?.message ?? e ?? "");
+      setError(
+        /network|fetch|timeout|internet/i.test(msg)
+          ? "Sin conexión a internet"
+          : msg.slice(0, 140) || "error desconocido",
+      );
     } finally {
       setEntrando(false);
     }
@@ -261,6 +267,8 @@ export default function PasoHistorias({
             {error && (
               <Text style={styles.cuentaError}>
                 No se pudo entrar con Google. Inténtalo de nuevo.
+                {"\n"}
+                <Text style={styles.cuentaDetalle}>{error}</Text>
               </Text>
             )}
           </View>
@@ -451,6 +459,11 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: PRIMARY,
     textAlign: "center",
+  },
+  cuentaDetalle: {
+    fontSize: 10,
+    color: TEXT,
+    opacity: 0.6,
   },
   boton: {
     flexDirection: "row",
