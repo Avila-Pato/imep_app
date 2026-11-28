@@ -57,6 +57,7 @@ import {
 import {
   borrarIglesia,
   conectado,
+  codigosDe,
   crearCodigo,
   esUuid,
   misIglesias,
@@ -1383,6 +1384,43 @@ export function generarCodigo(grupo: GrupoId) {
     }));
   })().catch((e) => console.warn("[supabase]", e?.message ?? e));
   // con servidor NUNCA se inventa uno local: nadie mas podria usarlo
+}
+
+// Que el pastor tenga su codigo a mano SIN cambiarlo: si en el servidor ya
+// hay uno (lo creo antes, en este u otro telefono) se usa ese. Solo se crea
+// uno si no existe. (Renovar borra el anterior: los enlaces que ya mando
+// dejarian de servir; eso queda solo para el boton "Renovar")
+const buscandoCodigo = new Set<string>();
+export function asegurarCodigo(grupo: GrupoId) {
+  if (!conectado()) return generarCodigoLocal(grupo);
+  const iglesia = useStore.getState().iglesia;
+  if (!esUuid(iglesia?.id)) return;
+  const id = iglesia.id;
+  const clave = `${id}:${grupo}`;
+  if (buscandoCodigo.has(clave)) return;
+  buscandoCodigo.add(clave);
+  (async () => {
+    await subiendo.get(id);
+    const existentes = await codigosDe(id).catch(() => null);
+    // no se pudo preguntar: mejor no tocar nada (se intenta la proxima vez)
+    if (!existentes) return;
+    const hay = existentes.find((c) => c.sala === grupo);
+    if (!hay) return generarCodigo(grupo);
+    if (useStore.getState().iglesia?.id !== id) return;
+    cambiar((s) => ({
+      codigos: {
+        ...s.codigos,
+        [grupo]: {
+          codigo: hay.codigo,
+          creado: hay.creado,
+          usos: hay.usos,
+          enServidor: true,
+        },
+      },
+    }));
+  })()
+    .catch((e) => console.warn("[supabase]", e?.message ?? e))
+    .finally(() => buscandoCodigo.delete(clave));
 }
 
 function generarCodigoLocal(grupo: GrupoId) {

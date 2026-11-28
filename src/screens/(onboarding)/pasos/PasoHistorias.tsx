@@ -16,6 +16,7 @@ import FontAwesome from "@expo/vector-icons/FontAwesome";
 import Octicons from "@expo/vector-icons/Octicons";
 import { Image } from "expo-image";
 import { useEffect, useState } from "react";
+import { motivoError } from "@/utils/motivoError";
 import {
   ActivityIndicator,
   Pressable,
@@ -78,12 +79,7 @@ export default function PasoHistorias({
       onSeguir();
     } catch (e) {
       console.warn("[supabase]", (e as Error)?.message ?? e);
-      const msg = String((e as Error)?.message ?? e ?? "");
-      setError(
-        /network|fetch|timeout|internet/i.test(msg)
-          ? "Sin conexión a internet"
-          : msg.slice(0, 140) || "error desconocido",
-      );
+      setError(motivoError(e));
     } finally {
       setEntrando(false);
     }

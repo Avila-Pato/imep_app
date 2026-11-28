@@ -102,6 +102,18 @@ export default function PasoGrupo({ onSeguir }: { onSeguir: () => void }) {
           <ActivityIndicator size="small" color={MUTED} />
           <Text style={styles.revisando}>Revisando el código…</Text>
         </View>
+      ) : revision.estado === "sin-conexion" ? (
+        <Text style={styles.error}>
+          No pudimos revisar el código: no hay conexión con el servidor. Revisa
+          tu internet y{" "}
+          <Text
+            onPress={revision.reintentar}
+            style={{ textDecorationLine: "underline" }}
+          >
+            toca aquí para reintentar
+          </Text>
+          .
+        </Text>
       ) : error || revision.estado === "invalido" ? (
         <Text style={styles.error}>
           Este código no existe. Revisa que esté bien escrito o pídele uno nuevo

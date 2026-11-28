@@ -13,6 +13,7 @@ import { conectado } from "@/services/iglesias";
 import { conectarCuenta, sincronizarIglesias } from "@/store/estudios";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { useState } from "react";
+import { motivoError } from "@/utils/motivoError";
 import {
   ActivityIndicator,
   Pressable,
@@ -26,7 +27,7 @@ import {
 // rol); si ese Google ya tenia cuenta, entra a ella
 export default function TarjetaGoogle() {
   const [entrando, setEntrando] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   // el texto completo se despliega con "Ver más"
   const [abierto, setAbierto] = useState(false);
 
@@ -34,7 +35,7 @@ export default function TarjetaGoogle() {
   if (!conectado()) return null;
 
   const google = async () => {
-    setError(false);
+    setError(null);
     setEntrando(true);
     try {
       if ((await entrarConGoogle()) === "cancelado") return;
@@ -43,7 +44,7 @@ export default function TarjetaGoogle() {
       await sincronizarIglesias();
     } catch (e) {
       console.warn("[supabase]", (e as Error)?.message ?? e);
-      setError(true);
+      setError(motivoError(e));
     } finally {
       setEntrando(false);
     }
@@ -91,7 +92,8 @@ export default function TarjetaGoogle() {
       </View>
       {error && (
         <Text style={styles.error}>
-          No se pudo entrar con Google. Inténtalo de nuevo.
+          No se pudo entrar con Google. Inténtalo de nuevo.{"\n"}
+          {error}
         </Text>
       )}
     </View>

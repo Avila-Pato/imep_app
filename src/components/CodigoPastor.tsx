@@ -12,7 +12,7 @@ import {
   primarioAlfa,
 } from "@/constants/constans";
 import {
-  generarCodigo,
+  asegurarCodigo,
   marcarCodigoVisto,
   useCodigoVisto,
   useEsPastor,
@@ -37,7 +37,7 @@ export default function CodigoPastor() {
 
   // el codigo se crea en el servidor (igual que en el panel)
   useEffect(() => {
-    if (mostrar && !general) generarCodigo("general");
+    if (mostrar && !general) asegurarCodigo("general");
   }, [mostrar, general]);
 
   if (!mostrar) return null;

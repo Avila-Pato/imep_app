@@ -7,7 +7,9 @@ export type Verificacion =
   | { estado: "vacio" }
   | { estado: "revisando" }
   | { estado: "valido"; iglesia?: string; sala?: string }
-  | { estado: "invalido" };
+  | { estado: "invalido" }
+  // el servidor no respondio: NO es que el codigo no exista
+  | { estado: "sin-conexion"; reintentar: () => void };
 
 // Revisa el codigo mientras se escribe (con una pequeña espera) y dice a que
 // iglesia lleva. Con servidor solo vale lo que diga el servidor
@@ -22,6 +24,8 @@ export function useVerificarCodigo(texto: string): Verificacion {
   const limpio = texto.trim();
   const codigo = extraerCodigo(limpio);
   const enLinea = conectado();
+  // al tocar "Reintentar" se vuelve a preguntar
+  const [intento, setIntento] = useState(0);
 
   useEffect(() => {
     if (!enLinea || !codigo) return;
@@ -39,14 +43,24 @@ export function useVerificarCodigo(texto: string): Verificacion {
         })
         .catch((e) => {
           console.warn("[supabase]", e?.message ?? e);
-          if (vivo) setRemoto({ codigo, resultado: { estado: "invalido" } });
+          if (vivo)
+            setRemoto({
+              codigo,
+              resultado: {
+                estado: "sin-conexion",
+                reintentar: () => {
+                  setRemoto(null);
+                  setIntento((n) => n + 1);
+                },
+              },
+            });
         });
     }, 450);
     return () => {
       vivo = false;
       clearTimeout(espera);
     };
-  }, [enLinea, codigo]);
+  }, [enLinea, codigo, intento]);
 
   if (!limpio) return { estado: "vacio" };
 

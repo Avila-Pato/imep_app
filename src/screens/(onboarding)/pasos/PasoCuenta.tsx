@@ -18,6 +18,7 @@ import {
   useEstudios,
 } from "@/store/estudios";
 import { useState } from "react";
+import { motivoError } from "@/utils/motivoError";
 import {
   ActivityIndicator,
   Alert,
@@ -59,7 +60,9 @@ export default function PasoCuenta({ onSeguir }: { onSeguir: () => void }) {
       onSeguir();
     } catch (e) {
       console.warn("[supabase]", (e as Error)?.message ?? e);
-      setError("No se pudo entrar con Google. Inténtalo de nuevo.");
+      setError(
+        `No se pudo entrar con Google. Inténtalo de nuevo.\n${motivoError(e)}`,
+      );
     } finally {
       setConGoogle(false);
     }

@@ -16,6 +16,7 @@ import ModalFormPredicacion from "@/screens/predicacion/ModalFormPredicacion";
 import ModalIglesia from "@/screens/(tab)/components/ModalIglesia";
 import ModalNuevaSala from "@/screens/(tab)/components/ModalNuevaSala";
 import {
+  asegurarCodigo,
   generarCodigo,
   useEstudios,
   useGrupos,
@@ -95,7 +96,7 @@ export default function PanelAdmin({ esPastor }: { esPastor: boolean }) {
 
   // el pastor siempre tiene un codigo de la iglesia listo para compartir
   useEffect(() => {
-    if (esPastor && !codigos.general) generarCodigo("general");
+    if (esPastor && !codigos.general) asegurarCodigo("general");
     // iglesia?.id: una iglesia antigua recibe su id del servidor despues
   }, [esPastor, codigos.general, iglesia?.id]);
 
