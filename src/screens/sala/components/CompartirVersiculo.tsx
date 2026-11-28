@@ -38,7 +38,6 @@ import {
 import Animated, { Easing, SlideInDown } from "react-native-reanimated";
 import ConBordes from "@/components/ConBordes";
 import { useAltoTeclado } from "@/hooks/useEspacioBarra";
-import ElegirVersiculoTikTok from "@/screens/biblia/ElegirVersiculoTikTok";
 import PasajeTexto from "../../(tab)/components/PasajeTexto";
 import NotaVoz, { minutos } from "./NotaVoz";
 
@@ -87,8 +86,6 @@ export default function CompartirVersiculo({
     setCita(c);
     setSugerir(false);
   };
-  // Elegir el versiculo deslizando de a uno (vista TikTok)
-  const [enBiblia, setEnBiblia] = useState(false);
   // al tocar "lo que entendi" se baja hasta el cuadro (el teclado no lo tapa)
   const hojaRef = useRef<ScrollView>(null);
   const mostrarAbajo = () =>
@@ -223,17 +220,6 @@ export default function CompartirVersiculo({
                     <View style={styles.seccionFila}>
                       <Text style={styles.seccion}>VERSÍCULO</Text>
                       <View style={styles.atajos}>
-                        <Pressable
-                          onPress={() => setEnBiblia(true)}
-                          hitSlop={8}
-                          style={({ pressed }) => [
-                            styles.inspirar,
-                            pressed && styles.presionado,
-                          ]}
-                        >
-                          <Octicons name="book" size={12} color={TEXT} />
-                          <Text style={styles.inspirarTexto}>Biblia</Text>
-                        </Pressable>
                         <Pressable
                           onPress={inspirar}
                           disabled={buscando}
@@ -422,17 +408,6 @@ export default function CompartirVersiculo({
           </>
         )}
       </ConBordes>
-
-      {/* Elegir el versiculo deslizando de a uno, como TikTok */}
-      {enBiblia && (
-        <ElegirVersiculoTikTok
-          onElegir={(c) => {
-            elegirCita(c);
-            setEnBiblia(false);
-          }}
-          onCerrar={() => setEnBiblia(false)}
-        />
-      )}
     </Modal>
   );
 }
