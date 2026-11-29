@@ -325,8 +325,10 @@ const styles = StyleSheet.create({
   },
   // error: invertido (claro en tema oscuro y al reves) con el icono rojo,
   // asi no se confunde con el de guardado aunque el tema sea rojo
+  // gris oscuro fijo: el texto es blanco (con TEXT, en modo oscuro quedaba
+  // blanco sobre casi blanco)
   avisoError: {
-    backgroundColor: TEXT,
+    backgroundColor: "#1B1B1B",
   },
   avisoTexto: {
     flexShrink: 1,
@@ -443,7 +445,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: SPACING,
-    height: 44,
+    minHeight: 44,
     paddingHorizontal: SPACING * 1.4,
     borderRadius: 999,
     backgroundColor: SURFACE,

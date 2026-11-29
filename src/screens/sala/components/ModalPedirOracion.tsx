@@ -427,7 +427,7 @@ const styles = StyleSheet.create({
   boton: {
     flexDirection: "row",
     gap: 8,
-    height: 52,
+    minHeight: 52,
     marginHorizontal: SPACING * 2,
     borderRadius: 16,
     alignItems: "center",

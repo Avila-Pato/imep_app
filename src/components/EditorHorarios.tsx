@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: SPACING,
-    height: 52,
+    minHeight: 52,
     borderRadius: 16,
     // relleno del color de la app: se ve a la primera
     backgroundColor: PRIMARY,

@@ -203,7 +203,7 @@ const styles = StyleSheet.create({
   chip: {
     flexDirection: "row",
     alignItems: "center",
-    height: 32,
+    minHeight: 32,
     maxWidth: 180,
     paddingHorizontal: 14,
     borderRadius: 16,
@@ -259,7 +259,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    height: 32,
+    minHeight: 32,
     paddingHorizontal: 12,
     borderRadius: 16,
     backgroundColor: PRIMARY,

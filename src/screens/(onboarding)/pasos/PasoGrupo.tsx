@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: SPACING,
-    height: 52,
+    minHeight: 52,
     paddingHorizontal: SPACING * 1.4,
     borderRadius: 16,
     backgroundColor: SURFACE,

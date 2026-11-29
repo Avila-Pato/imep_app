@@ -191,7 +191,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: SPACING,
-    height: 54,
+    minHeight: 54,
     borderRadius: 18,
     borderWidth: 1.5,
     borderStyle: "dashed",

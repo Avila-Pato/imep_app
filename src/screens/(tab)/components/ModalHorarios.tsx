@@ -192,7 +192,7 @@ const styles = StyleSheet.create({
     color: MUTED,
   },
   boton: {
-    height: 54,
+    minHeight: 54,
     borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",

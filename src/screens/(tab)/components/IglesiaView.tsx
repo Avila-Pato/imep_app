@@ -460,7 +460,9 @@ export default function IglesiaView() {
               ) : (
                 <View style={styles.chip}>
                   <Octicons name="lock" size={11} color={MUTED} />
-                  <Text style={styles.chipTexto}>Con invitación</Text>
+                  <Text style={styles.chipTexto} numberOfLines={1}>
+                    Con invitación
+                  </Text>
                 </View>
               )}
             </Pressable>
@@ -639,7 +641,7 @@ const styles = StyleSheet.create({
     gap: SPACING,
   },
   input: {
-    height: 46,
+    minHeight: 46,
     paddingHorizontal: SPACING * 1.4,
     borderRadius: 14,
     backgroundColor: SURFACE,
@@ -660,7 +662,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   boton: {
-    height: 46,
+    minHeight: 46,
     borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
@@ -675,7 +677,7 @@ const styles = StyleSheet.create({
     color: DARK_BG,
   },
   botonSecundario: {
-    height: 42,
+    minHeight: 42,
     borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
@@ -719,6 +721,9 @@ const styles = StyleSheet.create({
     color: TEXT,
   },
   chip: {
+    // con letra grande cede espacio: el nombre del grupo va primero
+    flexShrink: 1,
+    maxWidth: "45%",
     flexDirection: "row",
     alignItems: "center",
     gap: 5,

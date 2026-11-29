@@ -51,6 +51,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
@@ -197,6 +198,10 @@ export default function CronogramaView() {
   );
 
   const semana = cultosDeLaSemana(seleccionado);
+  // con 3+ cultos o letra grande en el telefono, el dia va abreviado
+  // ("Lun 23"): el nombre completo no cabe y los dias se montan
+  const { fontScale } = useWindowDimensions();
+  const diaAbreviado = semana.length >= 3 || fontScale > 1.15;
   const diasSel = diasDesdeHoy(seleccionado);
 
   // Semana anterior / siguiente: el mismo dia de culto, 7 dias antes o
@@ -397,8 +402,19 @@ export default function CronogramaView() {
         <View style={styles.horas}>
           {mostrarHora && (
             <>
-              <Text style={styles.horaInicio}>{horaTurno(t)}</Text>
-              <Text style={styles.horaFin}>hrs</Text>
+              {/* una linea que se achica: con letra grande "11:00"
+                  se partia en "11:0 / 0" */}
+              <Text
+                style={styles.horaInicio}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.6}
+              >
+                {horaTurno(t)}
+              </Text>
+              <Text style={styles.horaFin} numberOfLines={1}>
+                hrs
+              </Text>
             </>
           )}
         </View>
@@ -668,15 +684,20 @@ export default function CronogramaView() {
                       accessibilityState={{ selected: activo }}
                     >
                       <Text
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.75}
                         style={[
                           styles.tabTexto,
                           dias < 0 && styles.tabPasado,
                           activo && styles.tabActivo,
                         ]}
                       >
-                        {d.nombre} {d.numero}
+                        {diaAbreviado ? d.nombre.slice(0, 3) : d.nombre}{" "}
+                        {d.numero}
                       </Text>
                       <Text
+                        numberOfLines={1}
                         style={[
                           styles.tabRelativo,
                           dias === 0 && styles.tabRelativoHoy,
@@ -1302,6 +1323,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     paddingTop: 4,
+    paddingHorizontal: 2,
   },
   tabTexto: {
     fontSize: 14,
@@ -1386,7 +1408,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    height: 48,
+    minHeight: 48,
     borderRadius: 14,
     borderWidth: 1,
     borderStyle: "dashed",

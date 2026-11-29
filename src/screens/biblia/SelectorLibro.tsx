@@ -205,6 +205,10 @@ export default function SelectorLibro({
                           accessibilityState={{ selected: nuevo === n }}
                         >
                           <Text
+                            // con letra grande: una linea que se achica
+                            numberOfLines={1}
+                            adjustsFontSizeToFit
+                            minimumFontScale={0.7}
                             style={[
                               styles.testamentoTexto,
                               nuevo === n && styles.testamentoTextoActivo,
@@ -304,7 +308,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: SPACING,
-    height: 44,
+    minHeight: 44,
     paddingHorizontal: SPACING * 1.2,
     borderRadius: 999,
     backgroundColor: DARK_BG,
@@ -362,7 +366,7 @@ const styles = StyleSheet.create({
   // 3 por fila (con 2 espacios de 8 entre ellas)
   ficha: {
     width: "31.6%",
-    height: 42,
+    minHeight: 42,
     paddingHorizontal: 8,
     borderRadius: 12,
     alignItems: "center",

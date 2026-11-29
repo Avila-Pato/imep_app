@@ -412,7 +412,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    height: 40,
+    minHeight: 40,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: BORDER,
@@ -490,7 +490,7 @@ const styles = StyleSheet.create({
     color: TEXT,
   },
   boton: {
-    height: 54,
+    minHeight: 54,
     borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",

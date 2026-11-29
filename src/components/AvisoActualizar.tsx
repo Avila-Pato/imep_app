@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
   },
   boton: {
     alignSelf: "stretch",
-    height: 52,
+    minHeight: 52,
     marginTop: SPACING / 2,
     borderRadius: 16,
     alignItems: "center",

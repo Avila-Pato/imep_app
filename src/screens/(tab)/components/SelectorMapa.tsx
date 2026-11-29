@@ -635,7 +635,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: SPACING * 1.2,
-    height: 48,
+    minHeight: 48,
     paddingHorizontal: SPACING * 1.6,
     borderRadius: 24,
     backgroundColor: "#FFFFFF",
@@ -789,7 +789,7 @@ const styles = StyleSheet.create({
     color: OSCURO,
   },
   boton: {
-    height: 52,
+    minHeight: 52,
     borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",

@@ -189,7 +189,7 @@ const styles = StyleSheet.create({
   },
   boton: {
     alignSelf: "stretch",
-    height: 54,
+    minHeight: 54,
     borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",
@@ -211,7 +211,7 @@ const styles = StyleSheet.create({
     alignSelf: "stretch",
     flexDirection: "row",
     gap: SPACING,
-    height: 50,
+    minHeight: 50,
     borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",

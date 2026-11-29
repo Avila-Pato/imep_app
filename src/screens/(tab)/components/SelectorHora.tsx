@@ -138,7 +138,7 @@ const styles = StyleSheet.create({
   },
   valor: {
     width: 52,
-    height: 44,
+    minHeight: 44,
     borderRadius: 10,
     textAlign: "center",
     fontSize: 22,

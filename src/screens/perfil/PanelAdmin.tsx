@@ -631,7 +631,7 @@ const styles = StyleSheet.create({
   },
   botonSecundario: {
     width: 44,
-    height: 44,
+    minHeight: 44,
     borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",

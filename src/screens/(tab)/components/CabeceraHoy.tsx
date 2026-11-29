@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 7,
     paddingHorizontal: SPACING * 1.2,
-    height: 34,
+    minHeight: 34,
     borderRadius: 999,
     backgroundColor: SURFACE,
     borderWidth: 1,

@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   boton: {
-    height: 52,
+    minHeight: 52,
     margin: SPACING * 2,
     marginTop: 0,
     borderRadius: 16,

@@ -59,7 +59,7 @@ const styles = StyleSheet.create({
   },
   boton: {
     width: 32,
-    height: 32,
+    minHeight: 32,
     borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",

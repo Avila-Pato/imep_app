@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 7,
-    height: 50,
+    minHeight: 50,
     paddingHorizontal: SPACING * 1.8,
     borderRadius: 16,
     borderWidth: 1,
@@ -265,7 +265,7 @@ const styles = StyleSheet.create({
   },
   principal: {
     flex: 1,
-    height: 50,
+    minHeight: 50,
     borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",

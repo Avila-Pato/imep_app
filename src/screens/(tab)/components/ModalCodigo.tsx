@@ -282,7 +282,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: SPACING,
-    height: 50,
+    minHeight: 50,
     paddingHorizontal: SPACING * 1.4,
     borderRadius: 14,
     backgroundColor: DARK_BG,
@@ -302,7 +302,7 @@ const styles = StyleSheet.create({
     color: PRIMARY,
   },
   boton: {
-    height: 52,
+    minHeight: 52,
     borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",

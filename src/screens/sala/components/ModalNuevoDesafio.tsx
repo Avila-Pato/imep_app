@@ -532,7 +532,7 @@ const styles = StyleSheet.create({
     color: TEXT,
   },
   boton: {
-    height: 52,
+    minHeight: 52,
     marginHorizontal: SPACING * 2,
     borderRadius: 16,
     alignItems: "center",

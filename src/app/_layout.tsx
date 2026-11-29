@@ -1,5 +1,7 @@
 // Primero: oculta avisos conocidos (antes de que se carguen los modulos)
 import "@/utils/silenciarAvisos";
+// Tope a la letra muy grande del telefono (antes de que se dibuje nada)
+import "@/utils/topeLetraGrande";
 // Solo los pesos que usamos (importar el paquete completo trae las 18 variantes)
 import { Inter_400Regular } from "@expo-google-fonts/inter/400Regular";
 import { Inter_500Medium } from "@expo-google-fonts/inter/500Medium";

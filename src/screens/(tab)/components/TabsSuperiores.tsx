@@ -102,6 +102,11 @@ export default function TabsSuperiores<T extends string>({
               />
             )}
             <Text
+              // con letra grande en el telefono: una linea que se achica
+              // para caber (si no, se corta dentro de la pastilla)
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.7}
               style={
                 pastilla
                   ? [styles.pastillaTexto, esActivo && styles.pastillaActiva]
@@ -176,6 +181,7 @@ const styles = StyleSheet.create({
     backgroundColor: TEXT,
   },
   pastillaTexto: {
+    flexShrink: 1,
     fontFamily: FUENTE.semibold,
     fontSize: 16,
     color: MUTED,

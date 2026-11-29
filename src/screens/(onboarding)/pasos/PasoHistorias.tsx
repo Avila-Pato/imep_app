@@ -1,13 +1,12 @@
 import { HISTORIAS } from "@/assets/data/bienvenidaMocks";
 import {
-  DARK_BG,
   FUENTE,
   HOME_PADDING as PADDING,
   PRIMARY,
   SERIF,
   SPACING,
-  TEXT,
 } from "@/constants/constans";
+import { PALETAS } from "@/constants/tema";
 import { entrarConGoogle, miCuenta } from "@/services/cuenta";
 import { conectado } from "@/services/iglesias";
 import { conectarCuenta, recuperarCuenta } from "@/store/estudios";
@@ -15,6 +14,7 @@ import { partirTitulo } from "@/utils/texto";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import Octicons from "@expo/vector-icons/Octicons";
 import { Image } from "expo-image";
+import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { motivoError } from "@/utils/motivoError";
 import {
@@ -35,6 +35,12 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+// Las historias son fotos: siempre en oscuro (texto claro sobre sombra
+// oscura), tambien con la app en modo claro. Con fondo claro la foto se
+// lavaba y el texto no se leia
+const DARK_BG = PALETAS.oscuro.fondo;
+const TEXT = PALETAS.oscuro.texto;
 
 const ULTIMA = HISTORIAS.length - 1;
 
@@ -121,6 +127,8 @@ export default function PasoHistorias({
 
   return (
     <View style={styles.flex}>
+      {/* iconos de la barra del telefono en blanco (sobre la foto) */}
+      <StatusBar style="light" />
       {/* Foto a pantalla completa */}
       <Animated.View
         key={actual}
@@ -208,7 +216,7 @@ export default function PasoHistorias({
             <View style={styles.etiquetaLinea} />
             <Text style={styles.etiqueta}>{h.etiqueta}</Text>
           </View>
-          <Text style={styles.titulo}>
+          <Text style={styles.titulo} maxFontSizeMultiplier={1.1}>
             {inicio}
             <Text style={styles.cursiva}>{final}</Text>
           </Text>
@@ -464,7 +472,7 @@ const styles = StyleSheet.create({
   boton: {
     flexDirection: "row",
     gap: 8,
-    height: 54,
+    minHeight: 54,
     borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",

@@ -22,7 +22,11 @@ export function Titulo({
   centrado?: boolean;
 }) {
   return (
-    <Text style={[styles.titulo, centrado && styles.centrado]}>
+    // ya es grande: crece poco con la letra grande del telefono
+    <Text
+      maxFontSizeMultiplier={1.1}
+      style={[styles.titulo, centrado && styles.centrado]}
+    >
       {texto}
       <Text style={styles.destacado}>{destacado}</Text>
     </Text>
@@ -135,7 +139,7 @@ const styles = StyleSheet.create({
     color: MUTED,
   },
   boton: {
-    height: 54,
+    minHeight: 54,
     borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",

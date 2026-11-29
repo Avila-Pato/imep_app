@@ -429,7 +429,7 @@ const styles = StyleSheet.create({
   },
   accion: {
     width: 70,
-    height: 64,
+    minHeight: 64,
     alignItems: "center",
     justifyContent: "center",
     gap: 6,

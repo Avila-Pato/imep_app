@@ -476,7 +476,7 @@ const styles = StyleSheet.create({
   },
   horaBoton: {
     width: 34,
-    height: 34,
+    minHeight: 34,
     borderRadius: 17,
     alignItems: "center",
     justifyContent: "center",
@@ -494,7 +494,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: SPACING,
-    height: 44,
+    minHeight: 44,
     paddingHorizontal: SPACING * 1.2,
     borderRadius: 12,
     backgroundColor: DARK_BG,

@@ -281,7 +281,7 @@ const styles = StyleSheet.create({
     marginTop: SPACING / 2,
   },
   input: {
-    height: 46,
+    minHeight: 46,
     paddingHorizontal: SPACING * 1.4,
     borderRadius: 14,
     backgroundColor: DARK_BG,
@@ -304,7 +304,7 @@ const styles = StyleSheet.create({
   },
   opcion: {
     width: 42,
-    height: 42,
+    minHeight: 42,
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
@@ -314,7 +314,7 @@ const styles = StyleSheet.create({
     backgroundColor: TEXT,
   },
   boton: {
-    height: 52,
+    minHeight: 52,
     marginTop: SPACING,
     borderRadius: 16,
     alignItems: "center",
