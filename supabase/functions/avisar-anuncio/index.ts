@@ -44,7 +44,8 @@ Deno.serve(async (req) => {
 
   const { data: tokens, error } = await admin().rpc("tokens_de_iglesia", {
     p_iglesia: anuncio.iglesia_id,
-    p_tipo: "anuncios",
+    // un culto cancelado le llega a quien quiere avisos de cultos
+    p_tipo: anuncio.categoria === "cancelado" ? "cultos" : "anuncios",
     p_excluir: yo.user.id,
   });
   if (error) return json({ error: error.message }, 500);
@@ -60,16 +61,21 @@ Deno.serve(async (req) => {
     "es-CL",
     { weekday: "short", day: "numeric", month: "short" },
   );
+  // Culto cancelado desde el cronograma: "❌ Culto cancelado · dom 30 nov" +
+  // "Por la lluvia · Iglesia Central" (el motivo es opcional)
+  const cancelado = anuncio.categoria === "cancelado";
   // Editado: "🔄 Cambió el horario: Retiro" + "Ahora: sáb 22 nov · 19:30 ·
   // Salón · Iglesia Central"
-  const titulo =
-    cambio === true
+  const titulo = cancelado
+    ? `❌ ${anuncio.titulo} · ${cuando}`
+    : cambio === true
       ? `🔄 Cambió el horario: ${anuncio.titulo}`
       : esEvento
         ? `🗓️ Nuevo evento: ${anuncio.titulo}`
         : `📣 ${anuncio.titulo}`;
-  const cuerpo =
-    cambio === true
+  const cuerpo = cancelado
+    ? [anuncio.descripcion || "Ese día no habrá culto", iglesia]
+    : cambio === true
       ? [
           `Ahora: ${cuando}`,
           anuncio.hora,

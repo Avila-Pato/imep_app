@@ -13,9 +13,10 @@ import {
   esActiva,
   useEsPastor,
   useIglesia,
+  useEstudios,
   useIglesias,
 } from "@/store/estudios";
-import { proximoCulto } from "@/utils/cultos";
+import { cancelacionDe, fechaKey, proximoCulto } from "@/utils/cultos";
 import { abrirComoLlegar } from "@/utils/mapa";
 import Octicons from "@expo/vector-icons/Octicons";
 import { useState } from "react";
@@ -42,6 +43,11 @@ export default function TarjetaIglesia() {
   const [editando, setEditando] = useState(false);
   const [agregando, setAgregando] = useState(false);
   const culto = proximoCulto();
+  // el proximo culto se cancelo: se dice en la ficha (con el motivo)
+  const { anuncios } = useEstudios("anuncios");
+  const cancelado = culto
+    ? cancelacionDe(anuncios, fechaKey(culto.fecha))
+    : undefined;
 
   if (!iglesia) {
     return (
@@ -170,14 +176,21 @@ export default function TarjetaIglesia() {
         {/* Abajo: el proximo culto */}
         {culto && (
           <View style={styles.ficha}>
-            <Text style={styles.fichaHora}>{culto.horario.hora}</Text>
+            <Text
+              style={[styles.fichaHora, !!cancelado && styles.fichaTachada]}
+            >
+              {culto.horario.hora}
+            </Text>
             <View style={styles.flex}>
               <Text style={styles.fichaEtiqueta}>
-                PRÓXIMO CULTO · {culto.cuando.toUpperCase()}
+                {cancelado ? "CANCELADO" : "PRÓXIMO CULTO"} ·{" "}
+                {culto.cuando.toUpperCase()}
               </Text>
               <Text style={styles.fichaLugar} numberOfLines={1}>
                 {/* el nombre del culto, o de que iglesia es (no "Templo principal") */}
-                {culto.horario.nombre ?? `Culto en ${iglesia.sede}`}
+                {cancelado
+                  ? cancelado.descripcion || "Este día no habrá culto"
+                  : (culto.horario.nombre ?? `Culto en ${iglesia.sede}`)}
               </Text>
             </View>
           </View>
@@ -194,6 +207,10 @@ export default function TarjetaIglesia() {
 }
 
 const styles = StyleSheet.create({
+  fichaTachada: {
+    textDecorationLine: "line-through",
+    opacity: 0.5,
+  },
   bloque: {
     gap: SPACING,
   },

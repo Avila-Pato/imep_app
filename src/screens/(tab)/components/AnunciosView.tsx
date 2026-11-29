@@ -21,7 +21,7 @@ import {
 } from "@/store/estudios";
 import { Anuncio } from "@/types/typesAnuncios";
 import { confirmar } from "@/utils/confirmar";
-import { proximoCulto } from "@/utils/cultos";
+import { cancelacionDe, fechaKey, proximoCulto } from "@/utils/cultos";
 import { useEspacioBarra } from "@/hooks/useEspacioBarra";
 import Octicons from "@expo/vector-icons/Octicons";
 import { Image } from "expo-image";
@@ -146,6 +146,9 @@ export default function AnunciosView({
   const hoy = diaKey();
   const enUnaSemana = diaKey(7);
   const culto = proximoCulto();
+  const cultoCancelado = culto
+    ? cancelacionDe(anuncios, fechaKey(culto.fecha))
+    : undefined;
   const fechaCulto = culto?.fecha.toLocaleDateString("es-ES", {
     weekday: "long",
     day: "numeric",
@@ -197,12 +200,16 @@ export default function AnunciosView({
             <Octicons name="bell" size={16} color={DARK_BG} />
           </View>
           <View style={styles.flex}>
-            <Text style={styles.cultoEtiqueta}>PRÓXIMO CULTO</Text>
+            <Text style={styles.cultoEtiqueta}>
+              {cultoCancelado ? "PRÓXIMO CULTO · CANCELADO" : "PRÓXIMO CULTO"}
+            </Text>
             <Text style={styles.cultoTitulo}>
               {culto.cuando} · {culto.horario.hora} hrs
             </Text>
             <Text style={styles.cultoFecha}>
-              {culto.horario.nombre ?? fechaCulto}
+              {cultoCancelado
+                ? cultoCancelado.descripcion || "Este día no habrá culto"
+                : (culto.horario.nombre ?? fechaCulto)}
             </Text>
           </View>
         </View>

@@ -6,6 +6,8 @@ import { IconName } from "@/types/typesCronogramas";
 // "Matrimonios"...) se guardan con su nombre tal cual: asi el hermano la ve
 // sin configurar nada (viaja con el anuncio)
 export function categoriaDe(id: string): { label: string; icon: IconName } {
+  // culto cancelado desde el cronograma (ver utils/cultos)
+  if (id === "cancelado") return { label: "Cancelados", icon: "x-circle" };
   return CATEGORIAS[id as CategoriaId] ?? { label: id, icon: "tag" };
 }
 

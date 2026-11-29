@@ -63,3 +63,26 @@ export function horaCulto(fechaKey: string) {
 // Hora de un turno: la que puso el admin o, si no, la del culto
 export const horaTurno = (t: Pick<Turno, "fecha" | "hora">) =>
   t.hora ?? horaCulto(t.fecha);
+
+// ───────────── Cultos cancelados ─────────────
+// Un culto cancelado es un anuncio con esta categoria y la fecha del culto
+// (la descripcion es el motivo, opcional). Asi le llega a toda la iglesia
+// por el mismo camino que los anuncios (sincronizado y con notificacion)
+export const CANCELADO = "cancelado";
+
+export const esCancelacion = (a: { categoria: string }) =>
+  a.categoria === CANCELADO;
+
+// La cancelacion del culto de esa fecha ("YYYY-MM-DD"), si la hay
+export function cancelacionDe<T extends { categoria: string; fecha: string }>(
+  anuncios: T[],
+  fechaKey: string,
+) {
+  return anuncios.find((a) => esCancelacion(a) && a.fecha === fechaKey);
+}
+
+// "YYYY-MM-DD" de una fecha (hora local)
+export const fechaKey = (f: Date) =>
+  `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, "0")}-${String(
+    f.getDate(),
+  ).padStart(2, "0")}`;

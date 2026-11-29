@@ -9,6 +9,7 @@ import {
   ES_CLARO,
   LINEA,
   MUTED,
+  FUENTE,
   HOME_PADDING as PADDING,
   PLACEHOLDER,
   PRIMARY,
@@ -21,9 +22,11 @@ import {
 import { useEspacioBarra } from "@/hooks/useEspacioBarra";
 import {
   asignarTurno,
+  cancelarCulto,
   copiarTurnos,
   fijarHoraTurno,
   quitarRol,
+  reactivarCulto,
   useAvatarDe,
   useClaveSubidaCronograma,
   useEstudios,
@@ -37,7 +40,13 @@ import {
 } from "@/store/estudios";
 import { RolId, Turno } from "@/types/typesCronogramas";
 import { confirmar } from "@/utils/confirmar";
-import { horaCulto, horaTurno, horariosActuales } from "@/utils/cultos";
+import {
+  cancelacionDe,
+  horaCulto,
+  horaTurno,
+  horariosActuales,
+} from "@/utils/cultos";
+import ModalCancelarCulto from "./ModalCancelarCulto";
 import { unirTurnos } from "@/utils/turnos";
 import Octicons from "@expo/vector-icons/Octicons";
 import { useFocusEffect } from "expo-router";
@@ -225,7 +234,15 @@ export default function CronogramaView() {
   })();
 
   // Turnos de ejemplo + los que asigno el admin
-  const { turnosEditados } = useEstudios("turnosEditados");
+  const { turnosEditados, anuncios } = useEstudios(
+    "turnosEditados",
+    "anuncios",
+  );
+  // culto cancelado (es un anuncio "cancelado" de esa fecha): lo ve toda
+  // la iglesia. Lo cancela quien puede publicar anuncios
+  const cancelacion = cancelacionDe(anuncios, seleccionado);
+  const puedeAnunciar = usePuede("anuncios");
+  const [cancelando, setCancelando] = useState(false);
   const claveSubida = useClaveSubidaCronograma();
   const iglesiaActiva = useIglesia();
   // la casilla que se acaba de cambiar muestra si se guardo (gira → ✓)
@@ -703,7 +720,11 @@ export default function CronogramaView() {
                           dias === 0 && styles.tabRelativoHoy,
                         ]}
                       >
-                        {dias < 0 ? "Ya pasó" : relativo(d.key)}
+                        {cancelacionDe(anuncios, d.key)
+                          ? "Cancelado"
+                          : dias < 0
+                            ? "Ya pasó"
+                            : relativo(d.key)}
                       </Text>
                       <View
                         style={[
@@ -788,6 +809,44 @@ export default function CronogramaView() {
                 </Pressable>
               )}
             </View>
+
+            {/* culto cancelado: bien visible para todos */}
+            {cancelacion && (
+              <View style={styles.cancelado}>
+                <View style={styles.canceladoIcono}>
+                  <Octicons name="x-circle" size={18} color={PRIMARY} />
+                </View>
+                <View style={styles.flex}>
+                  <Text style={styles.canceladoTitulo}>
+                    {cancelacion.titulo || "Culto cancelado"}
+                  </Text>
+                  <Text style={styles.canceladoTexto}>
+                    {cancelacion.descripcion || "Este día no habrá culto."}
+                  </Text>
+                  {puedeAnunciar && diasSel >= 0 && (
+                    <Pressable
+                      onPress={() =>
+                        confirmar(
+                          "¿Reactivar el culto?",
+                          "Se quita el aviso de cancelado. No se envía una notificación nueva: si ya avisaste, cuéntales por el chat o con un anuncio.",
+                          "Reactivar",
+                          () => reactivarCulto(seleccionado),
+                          false,
+                        )
+                      }
+                      hitSlop={8}
+                      style={styles.reactivar}
+                      accessibilityLabel="Reactivar este culto"
+                    >
+                      <Octicons name="undo" size={13} color={TEXT} />
+                      <Text style={styles.reactivarTexto}>
+                        Reactivar culto
+                      </Text>
+                    </Pressable>
+                  )}
+                </View>
+              </View>
+            )}
 
             {enEdicion ? (
               <View
@@ -887,6 +946,22 @@ export default function CronogramaView() {
                   <Octicons name="plus" size={14} color={TEXT} />
                   <Text style={styles.nuevaCasillaTexto}>Agregar casilla</Text>
                 </Pressable>
+                {/* al final: que no se toque sin querer */}
+                {puedeAnunciar && !cancelacion && (
+                  <Pressable
+                    onPress={() => setCancelando(true)}
+                    style={({ pressed }) => [
+                      styles.cancelarCulto,
+                      pressed && styles.presionado,
+                    ]}
+                    accessibilityLabel="Cancelar este culto"
+                  >
+                    <Octicons name="x-circle" size={15} color={PRIMARY} />
+                    <Text style={styles.cancelarCultoTexto}>
+                      Cancelar este culto
+                    </Text>
+                  </Pressable>
+                )}
               </View>
             ) : turnosDia.length === 0 ? (
               <View style={styles.vacio}>
@@ -917,6 +992,20 @@ export default function CronogramaView() {
         </Animated.View>
       )}
 
+      <ModalCancelarCulto
+        visible={cancelando}
+        fecha={capitalizar(fechaLarga(seleccionado))}
+        onCerrar={() => setCancelando(false)}
+        onConfirmar={(motivo) => {
+          // el nombre del culto de ese dia (ej: "Culto de oración"), si tiene
+          const dia = new Date(`${seleccionado}T12:00:00`).getDay();
+          const nombre = horariosActuales().find(
+            (h) => h.dia === dia && h.nombre,
+          )?.nombre;
+          cancelarCulto(seleccionado, motivo, nombre);
+          setCancelando(false);
+        }}
+      />
       <ModalAsignar
         rol={rolAbierto}
         fecha={capitalizar(fechaLarga(seleccionado))}
@@ -1474,6 +1563,69 @@ const styles = StyleSheet.create({
     backgroundColor: TEXT,
   },
 
+  cancelado: {
+    flexDirection: "row",
+    gap: SPACING * 1.2,
+    padding: SPACING * 1.4,
+    marginBottom: SPACING,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: primarioAlfa(0.45),
+    backgroundColor: primarioAlfa(0.1),
+  },
+  canceladoIcono: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: primarioAlfa(0.16),
+  },
+  canceladoTitulo: {
+    fontFamily: FUENTE.semibold,
+    fontSize: 16,
+    color: TEXT,
+  },
+  canceladoTexto: {
+    marginTop: 2,
+    fontSize: 14,
+    lineHeight: 20,
+    color: MUTED,
+  },
+  reactivar: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 6,
+    marginTop: SPACING,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: BORDER,
+    backgroundColor: SURFACE,
+  },
+  reactivarTexto: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: TEXT,
+  },
+  cancelarCulto: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    minHeight: 50,
+    marginTop: SPACING,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: primarioAlfa(0.45),
+  },
+  cancelarCultoTexto: {
+    fontSize: 15,
+    fontWeight: "600",
+    color: PRIMARY,
+  },
   vacio: {
     backgroundColor: SURFACE,
     alignItems: "center",

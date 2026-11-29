@@ -32,7 +32,12 @@ import {
 } from "@/services/reinicio";
 import { PUSH_ACTIVO, registrarDispositivo } from "@/services/push";
 import { avisarAhora } from "@/services/notificaciones";
-import { horaTurno, usarHorarios } from "@/utils/cultos";
+import {
+  CANCELADO,
+  cancelacionDe,
+  horaTurno,
+  usarHorarios,
+} from "@/utils/cultos";
 import {
   avisarAnuncio,
   avisarIglesiaNueva,
@@ -2418,6 +2423,25 @@ export function borrarAnuncio(id: string) {
   const imagen = useStore.getState().anuncios.find((a) => a.id === id)?.imagen;
   cambiar((s) => ({ anuncios: s.anuncios.filter((a) => a.id !== id) }));
   enFondo(borrarAnuncioRemoto(id, imagen));
+}
+
+// Cancela el culto de esa fecha ("YYYY-MM-DD"): se publica como un anuncio
+// (categoria "cancelado") y a toda la iglesia le llega la notificacion.
+// motivo: opcional ("Por lluvia", "El pastor está de viaje"...)
+export function cancelarCulto(fecha: string, motivo: string, nombre?: string) {
+  if (cancelacionDe(useStore.getState().anuncios, fecha)) return;
+  guardarAnuncio({
+    categoria: CANCELADO,
+    titulo: nombre ? `${nombre} cancelado` : "Culto cancelado",
+    descripcion: motivo.trim(),
+    fecha,
+  });
+}
+
+// Se arrepintio: el culto vuelve (se borra la cancelacion)
+export function reactivarCulto(fecha: string) {
+  const c = cancelacionDe(useStore.getState().anuncios, fecha);
+  if (c) borrarAnuncio(c.id);
 }
 
 // Casillas del cronograma: las de la app + las que agrego la iglesia

@@ -27,7 +27,12 @@ import {
   useRoles,
 } from "@/store/estudios";
 import { estadoPeticion } from "@/utils/peticiones";
-import { horaTurno } from "@/utils/cultos";
+import {
+  cancelacionDe,
+  esCancelacion,
+  fechaKey,
+  horaTurno,
+} from "@/utils/cultos";
 import { unirTurnos } from "@/utils/turnos";
 import { useEffect, useState } from "react";
 import { AppState } from "react-native";
@@ -76,6 +81,8 @@ export function useRecordatorios() {
         hoy.getMonth(),
         hoy.getDate() + i,
       );
+      // cancelado: ese dia no se recuerda el culto
+      if (cancelacionDe(anuncios, fechaKey(dia))) continue;
       for (const h of horarios.filter((h) => h.dia === dia.getDay())) {
         const [hh, mm] = h.hora.split(":").map(Number);
         const fecha = new Date(dia);
@@ -188,6 +195,7 @@ export function useRecordatorios() {
     anunciosNuevos.map((a) => ({
       id: a.id,
       evento: a.categoria === "evento",
+      cancelado: esCancelacion(a),
       titulo: a.titulo,
       descripcion: a.descripcion,
       fecha: a.fecha,
@@ -201,6 +209,7 @@ export function useRecordatorios() {
     const lista: {
       id: string;
       evento: boolean;
+      cancelado: boolean;
       titulo: string;
       descripcion: string;
       fecha: string;
@@ -215,11 +224,19 @@ export function useRecordatorios() {
           month: "short",
         });
         avisarAhora(
-          a.evento ? `🗓️ Nuevo evento: ${a.titulo}` : `📣 ${a.titulo}`,
+          a.cancelado
+            ? `❌ ${a.titulo} · ${dia}`
+            : a.evento
+              ? `🗓️ Nuevo evento: ${a.titulo}`
+              : `📣 ${a.titulo}`,
           // con la iglesia: un hermano puede estar en varias
           (a.evento
             ? [dia, a.hora, nombreIglesia]
-            : [a.descripcion || dia, nombreIglesia]
+            : [
+                a.descripcion ||
+                  (a.cancelado ? "Ese día no habrá culto" : dia),
+                nombreIglesia,
+              ]
           )
             .filter(Boolean)
             .join(" · "),
@@ -527,6 +544,7 @@ export function useRecordatorios() {
   if (quiere("anuncios")) {
     for (const a of anuncios) {
       if (a.hora && PUSH_ACTIVO) continue;
+      if (esCancelacion(a)) continue; // ya se aviso al cancelarlo
       const fecha = a.hora ? deKey(a.fecha, a.hora) : deKey(a.fecha, "09:00");
       if (a.hora) fecha.setHours(fecha.getHours() - 2);
       lista.push({

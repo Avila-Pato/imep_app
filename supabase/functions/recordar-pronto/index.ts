@@ -23,8 +23,27 @@ Deno.serve(async (req) => {
     url: string;
     iglesia_id: string;
   };
+  const filas = (data ?? []) as Fila[];
+
+  // Turnos de un culto cancelado hoy (anuncio "cancelado"): no se recuerdan.
+  // La fecha de hoy en Chile, igual que avisos_pronto
+  const hoy = new Date().toLocaleDateString("en-CA", {
+    timeZone: "America/Santiago",
+  });
+  const { data: cancelados } = await admin()
+    .from("anuncios")
+    .select("iglesia_id")
+    .eq("categoria", "cancelado")
+    .eq("fecha", hoy);
+  const sinCulto = new Set(
+    (cancelados ?? []).map((c: { iglesia_id: string }) => c.iglesia_id),
+  );
+  const esTurno = (f: Fila) => f.url.includes("cronograma");
+
   const resultado = await enviar(
-    ((data ?? []) as Fila[]).map((f) => ({
+    filas
+      .filter((f) => !(esTurno(f) && sinCulto.has(f.iglesia_id)))
+      .map((f) => ({
       to: f.token,
       title: f.titulo,
       body: f.cuerpo,
