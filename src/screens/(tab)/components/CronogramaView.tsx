@@ -1,4 +1,5 @@
 import AvatarPersona from "@/components/AvatarPersona";
+import { diaCorto, ordenarHorarios } from "@/utils/horarios";
 import EstadoSubida from "@/components/EstadoSubida";
 import {
   BORDER,
@@ -281,6 +282,11 @@ export default function CronogramaView() {
   const [creandoCasilla, setCreandoCasilla] = useState(false);
   const [editandoHorarios, setEditandoHorarios] = useState(false);
   const horariosConfigurados = useHorariosConfigurados();
+  // resumen de los cultos en la tarjeta ("Dom 11:00 · Mié 19:30")
+  const misHorarios = useHorarios();
+  const resumenHorarios = ordenarHorarios(misHorarios)
+    .map((h) => `${diaCorto(h.dia)} ${h.hora}`)
+    .join(" · ");
   // casilla recien creada: la vista baja hasta ella y queda resaltada
   const [recienCreada, setRecienCreada] = useState<RolId | null>(null);
   const lista = useRef<ScrollView>(null);
@@ -779,26 +785,34 @@ export default function CronogramaView() {
                   }}
                 />
                 {/* dias y horarios de culto de esta iglesia */}
+                {/* bien visible: es lo primero que el pastor debe ajustar */}
                 <Pressable
                   onPress={() => setEditandoHorarios(true)}
                   style={({ pressed }) => [
                     styles.horarios,
+                    styles.horariosDestacado,
                     !horariosConfigurados && styles.horariosPendiente,
                     pressed && styles.presionado,
                   ]}
+                  accessibilityLabel="Editar días y horarios de culto"
                 >
-                  <Octicons name="clock" size={15} color={TEXT} />
+                  <View style={styles.horariosIcono}>
+                    <Octicons name="clock" size={18} color={PRIMARY} />
+                  </View>
                   <View style={styles.flex}>
-                    <Text style={styles.horariosTitulo}>
+                    <Text style={styles.horariosTituloGrande}>
                       Días y horarios de culto
                     </Text>
-                    <Text style={styles.horariosTexto}>
+                    <Text style={styles.horariosTexto} numberOfLines={2}>
                       {horariosConfigurados
-                        ? "Cambia los días que aparecen en el cronograma"
+                        ? resumenHorarios || "Sin cultos: agrega uno"
                         : "Aún no los configuras: estos son de ejemplo"}
                     </Text>
                   </View>
-                  <Octicons name="chevron-right" size={16} color={MUTED} />
+                  <View style={styles.horariosEditar}>
+                    <Octicons name="pencil" size={13} color={DARK_BG} />
+                    <Text style={styles.horariosEditarTexto}>Editar</Text>
+                  </View>
                 </Pressable>
                 <Text style={styles.ayuda}>
                   Toca un rol para elegir quién sirve y a qué hora.
@@ -1135,6 +1149,37 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     borderColor: BORDER,
+  },
+  horariosDestacado: {
+    backgroundColor: SURFACE,
+    borderColor: primarioAlfa(0.35),
+  },
+  horariosIcono: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: primarioAlfa(0.15),
+  },
+  horariosTituloGrande: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: TEXT,
+  },
+  horariosEditar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingVertical: 7,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    backgroundColor: TEXT,
+  },
+  horariosEditarTexto: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: DARK_BG,
   },
   horariosPendiente: {
     borderColor: PRIMARY,

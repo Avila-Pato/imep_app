@@ -11,10 +11,12 @@ import {
   LINEA,
 } from "@/constants/constans";
 import { useUnirse } from "@/hooks/useUnirse";
+import { useVerificarCodigo } from "@/hooks/useVerificarCodigo";
 import { useIglesia } from "@/store/estudios";
 import Octicons from "@expo/vector-icons/Octicons";
 import { useState } from "react";
 import {
+  ActivityIndicator,
   KeyboardAvoidingView,
   Modal,
   Pressable,
@@ -38,6 +40,10 @@ export default function ModalCodigo({
   const iglesia = useIglesia();
   const [codigo, setCodigo] = useState("");
   const [error, setError] = useState(false);
+  // se revisa mientras escribe: a que iglesia (y sala) lleva, o si no existe
+  const revision = useVerificarCodigo(codigo);
+  const valido = revision.estado === "valido";
+  const [uniendo, setUniendo] = useState(false);
   // al aceptar: a que se unio (para el mensaje de listo)
   const [unido, setUnido] = useState<string | null>(null);
 
@@ -49,7 +55,10 @@ export default function ModalCodigo({
   };
 
   const usar = async () => {
-    const r = await unirse(codigo);
+    // solo con un codigo que el servidor ya confirmo
+    if (!valido || uniendo) return;
+    setUniendo(true);
+    const r = await unirse(codigo).finally(() => setUniendo(false));
     if (!r) return setError(true);
     const iglesia = r.iglesia ?? "tu iglesia";
     setUnido(r.sala ? `${iglesia} y a ${r.sala}` : iglesia);
@@ -121,7 +130,13 @@ export default function ModalCodigo({
                       su sala.
                     </Text>
 
-                    <View style={[styles.input, error && styles.inputError]}>
+                    <View
+                      style={[
+                        styles.input,
+                        (error || revision.estado === "invalido") &&
+                          styles.inputError,
+                      ]}
+                    >
                       <Octicons name="key" size={14} color={MUTED} />
                       <TextInput
                         value={codigo}
@@ -138,22 +153,60 @@ export default function ModalCodigo({
                         style={styles.inputTexto}
                       />
                     </View>
+                    {revision.estado === "revisando" ? (
+                      <View style={styles.estadoFila}>
+                        <ActivityIndicator size="small" color={MUTED} />
+                        <Text style={styles.estadoTexto}>
+                          Revisando el código…
+                        </Text>
+                      </View>
+                    ) : revision.estado === "sin-conexion" ? (
+                      <Text style={styles.error}>
+                        No pudimos revisar el código: no hay conexión.{" "}
+                        <Text
+                          onPress={revision.reintentar}
+                          style={styles.subrayado}
+                        >
+                          Reintentar
+                        </Text>
+                      </Text>
+                    ) : revision.estado === "invalido" ? (
+                      <Text style={styles.error}>
+                        Este código no existe. Revisa que esté bien escrito o
+                        pídele uno nuevo a tu pastor.
+                      </Text>
+                    ) : valido ? (
+                      <View style={styles.estadoFila}>
+                        <Octicons name="check-circle" size={14} color={OK} />
+                        <Text style={styles.estadoTexto}>
+                          {revision.sala
+                            ? `Sala ${revision.sala} de ${revision.iglesia ?? "tu iglesia"}`
+                            : (revision.iglesia ?? "Código válido")}
+                        </Text>
+                      </View>
+                    ) : null}
                     {error && (
                       <Text style={styles.error}>
-                        Ese código no es válido. Pídele uno nuevo a tu pastor.
+                        No se pudo unir. Inténtalo de nuevo.
                       </Text>
                     )}
 
                     <Pressable
                       onPress={usar}
-                      disabled={!codigo.trim()}
+                      disabled={!valido || uniendo}
                       style={({ pressed }) => [
                         styles.boton,
-                        !codigo.trim() && styles.botonApagado,
+                        (!valido || uniendo) && styles.botonApagado,
                         pressed && styles.presionado,
                       ]}
                     >
-                      <Text style={styles.botonTexto}>Unirme</Text>
+                      <Text style={styles.botonTexto}>
+                        {uniendo
+                          ? "Uniéndote…"
+                          : revision.estado === "valido" && revision.sala
+                            ? "Unirme a la sala"
+                            : "Unirme"}
+                      </Text>
                     </Pressable>
                   </>
                 )}
@@ -166,9 +219,24 @@ export default function ModalCodigo({
   );
 }
 
+const OK = "#5FA36A";
+
 const styles = StyleSheet.create({
   presionado: {
     opacity: 0.7,
+  },
+  estadoFila: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  estadoTexto: {
+    fontFamily: FUENTE.medium,
+    fontSize: 13,
+    color: TEXT,
+  },
+  subrayado: {
+    textDecorationLine: "underline",
   },
   fondo: {
     ...StyleSheet.absoluteFill,

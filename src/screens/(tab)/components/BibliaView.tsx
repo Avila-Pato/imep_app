@@ -121,9 +121,8 @@ function VersoTexto({
         style,
         styles.versoCaja,
         seleccionado && styles.versoSeleccionado,
+        // el color pintado se sigue viendo debajo de la marca de seleccion
         color && { backgroundColor: `${color}55` },
-        // con color y tocado: un borde para que se note la seleccion
-        color && seleccionado && { borderColor: color },
       ]}
     >
       <Text style={[styles.parrafo, { fontFamily: fuente.normal }, tamano]}>
@@ -213,6 +212,9 @@ export default function BibliaView({
     irA: (l: number, c: number) => ir(l, c),
   }));
 
+  // ya toco algun versiculo: se quita la marca del versiculo al que llego
+  const [tocoVerso, setTocoVerso] = useState(false);
+
   // Volver un nivel: lectura -> capitulos -> indice (false = ya esta arriba)
   const volver = useCallback(() => {
     if (!libro) return false;
@@ -278,9 +280,14 @@ export default function BibliaView({
         <Lectura
           libro={libro}
           capitulo={capitulo}
-          // solo en el capitulo con el que se entro
+          // solo en el capitulo con el que se entro, y hasta que toque un
+          // versiculo (desde ahi manda su seleccion; si no, la marca del
+          // versiculo al que llego quedaba pegada)
           destacado={
-            inicio && libro === inicio.libro && capitulo === inicio.capitulo
+            !tocoVerso &&
+            inicio &&
+            libro === inicio.libro &&
+            capitulo === inicio.capitulo
               ? verso
               : undefined
           }
@@ -293,15 +300,15 @@ export default function BibliaView({
               : []
           }
           onTocar={(v) => {
-            // tocar un versiculo lo marca o desmarca
-            const actuales =
-              seleccion?.libro === libro && seleccion.capitulo === capitulo
-                ? seleccion.versos
-                : [];
-            const versos = actuales.some((x) => x.numero === v.numero)
-              ? actuales.filter((x) => x.numero !== v.numero)
-              : [...actuales, v].sort((a, b) => a.numero - b.numero);
-            onSeleccion(versos.length ? { libro, capitulo, versos } : null);
+            setTocoVerso(true);
+            // de a uno: tocar otro versiculo pasa la seleccion a ese; tocar
+            // el mismo lo suelta (asi no quedan varios marcados sin querer)
+            const yaEsta =
+              seleccion?.libro === libro &&
+              seleccion.capitulo === capitulo &&
+              seleccion.versos.length === 1 &&
+              seleccion.versos[0].numero === v.numero;
+            onSeleccion(yaEsta ? null : { libro, capitulo, versos: [v] });
           }}
         />
       </Pagina>,
@@ -864,9 +871,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 2,
   },
-  // versiculo tocado: un fondo suave del color de la app
+  // versiculo tocado: borde punteado del color del texto (no se confunde con
+  // ningun color de resaltado) y un gris muy suave si no esta pintado
   versoSeleccionado: {
-    backgroundColor: primarioAlfa(0.14),
+    backgroundColor: "rgba(128,128,128,0.16)",
+    borderColor: TEXT,
+    borderStyle: "dashed",
   },
   // numero del versiculo en rojo suave: se ubica rapido sin estorbar
   numeroVerso: {

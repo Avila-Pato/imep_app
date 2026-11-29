@@ -2135,8 +2135,10 @@ export function resaltar(claves: string[], color: string | null) {
   cambiar((s) => {
     const resaltados = { ...s.resaltados };
     claves.forEach((k) => {
+      // se borra y se vuelve a poner: asi el ultimo usado queda al final
+      // (la barra de la Biblia ofrece primero los colores recientes)
+      delete resaltados[k];
       if (color) resaltados[k] = color;
-      else delete resaltados[k];
     });
     return { resaltados };
   });

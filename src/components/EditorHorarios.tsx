@@ -4,35 +4,20 @@ import {
   FUENTE,
   MUTED,
   PLACEHOLDER,
+  PRIMARY,
   SPACING,
   SURFACE,
   TEXT,
 } from "@/constants/constans";
 import SelectorHora from "@/screens/(tab)/components/SelectorHora";
 import { HorarioCulto } from "@/types/typesAnuncios";
+import { DIAS, nombreDia, ordenarHorarios } from "@/utils/horarios";
 import Octicons from "@expo/vector-icons/Octicons";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
-// Lunes primero (como el calendario); el valor es Date.getDay()
-const DIAS = [
-  // abreviado de 3 letras: "M" se confundia entre martes y miercoles
-  { dia: 1, corto: "Lun", largo: "Lunes" },
-  { dia: 2, corto: "Mar", largo: "Martes" },
-  { dia: 3, corto: "Mié", largo: "Miércoles" },
-  { dia: 4, corto: "Jue", largo: "Jueves" },
-  { dia: 5, corto: "Vie", largo: "Viernes" },
-  { dia: 6, corto: "Sáb", largo: "Sábado" },
-  { dia: 0, corto: "Dom", largo: "Domingo" },
-];
-export const nombreDia = (dia: number) =>
-  DIAS.find((d) => d.dia === dia)?.largo ?? "";
-
-// orden: lunes a domingo, y por hora dentro del dia
-export const ordenarHorarios = (lista: HorarioCulto[]) =>
-  [...lista].sort(
-    (a, b) =>
-      ((a.dia + 6) % 7) - ((b.dia + 6) % 7) || a.hora.localeCompare(b.hora),
-  );
+// (dias, nombreDia y ordenarHorarios viven en utils/horarios; se reexportan
+// para quien ya los importaba de aqui)
+export { nombreDia, ordenarHorarios };
 
 // Dias y horarios de culto de una iglesia: cada culto es un dia + hora
 // (+ nombre opcional, ej: "Culto de oración"). Lo usan el onboarding del
@@ -122,7 +107,7 @@ export default function EditorHorarios({
         onPress={agregar}
         style={({ pressed }) => [styles.agregar, pressed && styles.presionado]}
       >
-        <Octicons name="plus" size={15} color={TEXT} />
+        <Octicons name="plus" size={16} color="#FFFFFF" />
         <Text style={styles.agregarTexto}>Agregar culto</Text>
       </Pressable>
     </View>
@@ -194,15 +179,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: SPACING,
-    height: 50,
+    height: 52,
     borderRadius: 16,
-    borderWidth: 1.5,
-    borderStyle: "dashed",
-    borderColor: BORDER,
+    // relleno del color de la app: se ve a la primera
+    backgroundColor: PRIMARY,
   },
   agregarTexto: {
     fontSize: 15,
-    fontWeight: "600",
-    color: TEXT,
+    fontWeight: "700",
+    color: "#FFFFFF",
   },
 });

@@ -99,15 +99,25 @@ export default function AccionesVersiculo({ seleccion, onListo }: Props) {
   )
     ? resaltados[claves[0]]
     : undefined;
-  // En la barra van 3 colores (el activo primero) y el resto en "más"
-  const visibles = (
-    colorActual
-      ? [colorActual, ...COLORES_RESALTADO.filter((c) => c !== colorActual)]
-      : COLORES_RESALTADO
-  ).slice(0, 3);
+  // En la barra van 3 colores: el activo, luego los que uso hace poco
+  // (asi no son siempre los mismos) y despues el resto. Todos en "más"
+  const recientes = Object.values(resaltados).reverse();
+  const visibles = [
+    ...(colorActual ? [colorActual] : []),
+    ...recientes,
+    ...COLORES_RESALTADO,
+  ]
+    .filter(
+      (c, i, todos) =>
+        COLORES_RESALTADO.includes(c) && todos.indexOf(c) === i,
+    )
+    .slice(0, 3);
   const elegirColor = (c: string) => {
     resaltar(claves, c === colorActual ? null : c);
     setPaleta(false);
+    // pintados (o despintados): se sueltan todos los seleccionados, asi el
+    // siguiente color no le cae sin querer a los mismos
+    onListo();
   };
 
   const acciones: {

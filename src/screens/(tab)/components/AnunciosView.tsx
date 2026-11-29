@@ -263,13 +263,20 @@ export default function AnunciosView({
       {/* Anuncios agrupados por cuando ocurren */}
       {secciones.length === 0 ? (
         <View style={styles.vacio}>
-          <Octicons name="megaphone" size={22} color={MUTED} />
+          <View style={styles.vacioIcono}>
+            <Octicons name="megaphone" size={24} color={TEXT} />
+          </View>
+          <Text style={styles.vacioTitulo}>
+            {proximos.length > 0
+              ? "Nada en esta categoría"
+              : "Aún no hay nada publicado"}
+          </Text>
           <Text style={styles.vacioTexto}>
             {proximos.length > 0
-              ? "No hay anuncios próximos en esta categoría"
+              ? "No hay anuncios próximos de este tipo. Prueba con «Todos»."
               : puedePublicar
-                ? "Aún no hay anuncios. Escribe el primero."
-                : "Aún no hay anuncios. Aquí verás los eventos y avisos de tu iglesia."}
+                ? "Publica el primer anuncio: un culto especial, un evento o un aviso para tu iglesia."
+                : "Cuando tu pastor publique eventos y avisos de la iglesia, los verás aquí."}
           </Text>
         </View>
       ) : (
@@ -536,17 +543,32 @@ const styles = StyleSheet.create({
 
   vacio: {
     alignItems: "center",
-    gap: 8,
-    paddingVertical: SPACING * 3,
-    paddingHorizontal: SPACING * 2,
-    borderRadius: 16,
+    gap: 10,
+    paddingVertical: SPACING * 4,
+    paddingHorizontal: SPACING * 2.4,
+    borderRadius: 20,
+    backgroundColor: SURFACE,
     borderWidth: 1,
-    borderStyle: "dashed",
     borderColor: BORDER,
   },
+  vacioIcono: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: BORDER,
+    marginBottom: 4,
+  },
+  vacioTitulo: {
+    fontSize: 17,
+    fontWeight: "700",
+    color: TEXT,
+    textAlign: "center",
+  },
   vacioTexto: {
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: 14,
+    lineHeight: 20,
     color: MUTED,
     textAlign: "center",
   },

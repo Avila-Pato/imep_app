@@ -22,6 +22,7 @@ import {
   ubicacionActual,
 } from "@/services/direcciones";
 import { aLatLng, aPixel, teselasVisibles } from "@/utils/mapa";
+import { useAltoTeclado } from "@/hooks/useEspacioBarra";
 import Octicons from "@expo/vector-icons/Octicons";
 import { Image } from "expo-image";
 import { useEffect, useRef, useState } from "react";
@@ -76,6 +77,11 @@ export default function SelectorMapa({
   const [encontrados, setEncontrados] = useState<Lugar[]>([]);
   const [buscando, setBuscando] = useState(false);
   const [sinResultados, setSinResultados] = useState(false);
+  // direccion escrita a mano (si la del mapa no es la correcta o no aparece):
+  // null = se usa la que da el mapa
+  const [manual, setManual] = useState<string | null>(null);
+  // escribiendola: el panel de abajo sube con el teclado
+  const altoTeclado = useAltoTeclado(manual !== null);
   const dx = useSharedValue(0);
   const dy = useSharedValue(0);
   // telefono: el mapa de Google (se mueve solo con el dedo)
@@ -201,6 +207,11 @@ export default function SelectorMapa({
   };
 
   const confirmar = () => {
+    const escrita = manual?.trim();
+    if (escrita) {
+      // lo que escribio se muestra; el pin sigue marcando el lugar
+      return onElegir({ direccion: escrita, lat: centro.lat, lng: centro.lng });
+    }
     onElegir(
       lugar && lugar.lat === centro.lat && lugar.lng === centro.lng
         ? lugar
@@ -376,10 +387,34 @@ export default function SelectorMapa({
                       );
                     })}
                     {sinResultados && (
-                      <Text style={styles.vacio}>
-                        No encontramos ese lugar. Prueba con otra referencia o
-                        mueve el mapa.
-                      </Text>
+                      <View style={styles.vacioCaja}>
+                        <Text style={styles.vacio}>
+                          No encontramos ese lugar. Prueba con una calle o un
+                          lugar cercano (plaza, colegio), o mueve el mapa.
+                        </Text>
+                        <Text style={styles.vacio}>
+                          ¿Estás en tu iglesia? Usa tu ubicación actual: es lo
+                          más exacto.
+                        </Text>
+                        <Pressable
+                          onPress={() => {
+                            Keyboard.dismiss();
+                            setTexto("");
+                            setEncontrados([]);
+                            setSinResultados(false);
+                            irAMiUbicacion();
+                          }}
+                          style={({ pressed }) => [
+                            styles.usarUbicacion,
+                            pressed && styles.presionado,
+                          ]}
+                        >
+                          <Octicons name="location" size={14} color={OSCURO} />
+                          <Text style={styles.usarUbicacionTexto}>
+                            Usar mi ubicación actual
+                          </Text>
+                        </Pressable>
+                      </View>
                     )}
                   </View>
                 )}
@@ -430,15 +465,62 @@ export default function SelectorMapa({
               <View
                 style={[
                   styles.panel,
-                  { paddingBottom: insets.bottom + SPACING * 1.6 },
+                  {
+                    paddingBottom:
+                      (altoTeclado || insets.bottom) + SPACING * 1.6,
+                  },
                 ]}
               >
-                <View style={styles.fila}>
-                  <Octicons name="location" size={15} color={PRIMARY} />
-                  <Text style={styles.direccion} numberOfLines={2}>
-                    {lugar?.direccion ?? "Buscando la dirección…"}
+                {manual === null ? (
+                  <View style={styles.fila}>
+                    <Octicons name="location" size={15} color={PRIMARY} />
+                    <Text style={styles.direccion} numberOfLines={2}>
+                      {lugar?.direccion ?? "Buscando la dirección…"}
+                    </Text>
+                    {/* la del mapa no es o no aparece: escribirla */}
+                    <Pressable
+                      onPress={() => setManual(lugar?.direccion ?? "")}
+                      hitSlop={8}
+                      accessibilityLabel="Escribir la dirección a mano"
+                    >
+                      <Octicons name="pencil" size={16} color={MUTED} />
+                    </Pressable>
+                  </View>
+                ) : (
+                  <View style={styles.manualCaja}>
+                    <Text style={styles.manualEtiqueta}>
+                      DIRECCIÓN DE LA IGLESIA
+                    </Text>
+                    <View style={styles.fila}>
+                      <TextInput
+                        value={manual}
+                        onChangeText={setManual}
+                        placeholder="Ej: Av. Los Pinos 1234, Maipú"
+                        placeholderTextColor={MUTED}
+                        autoFocus
+                        multiline
+                        style={[styles.direccion, styles.manualInput]}
+                      />
+                      <Pressable
+                        onPress={() => setManual(null)}
+                        hitSlop={8}
+                        accessibilityLabel="Usar la dirección del mapa"
+                      >
+                        <Octicons name="x" size={16} color={MUTED} />
+                      </Pressable>
+                    </View>
+                    <Text style={styles.nota}>
+                      Esta dirección es la que verán los hermanos. El pin del
+                      mapa sigue marcando el lugar para «Cómo llegar».
+                    </Text>
+                  </View>
+                )}
+                {manual === null && (
+                  <Text style={styles.nota}>
+                    ¿No aparece bien? Toca el lápiz para escribirla, o usa tu
+                    ubicación (📍) cuando estés en la iglesia.
                   </Text>
-                </View>
+                )}
                 {zoom < 15 && (
                   <Text style={styles.nota}>
                     Acércate más para marcar el lugar exacto.
@@ -668,6 +750,43 @@ const styles = StyleSheet.create({
   nota: {
     fontSize: 12,
     color: MUTED,
+  },
+  manualCaja: {
+    gap: 6,
+  },
+  manualEtiqueta: {
+    fontFamily: FUENTE.semibold,
+    fontSize: 11,
+    letterSpacing: 1,
+    color: MUTED,
+  },
+  manualInput: {
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: MUTED,
+    maxHeight: 90,
+  },
+  vacioCaja: {
+    gap: 8,
+    paddingBottom: 12,
+  },
+  usarUbicacion: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 8,
+    marginHorizontal: 16,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 20,
+    backgroundColor: "#E8EAED",
+  },
+  usarUbicacionTexto: {
+    fontFamily: FUENTE.semibold,
+    fontSize: 13,
+    color: OSCURO,
   },
   boton: {
     height: 52,

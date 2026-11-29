@@ -40,6 +40,7 @@ import Octicons from "@expo/vector-icons/Octicons";
 import { useEffect, useState } from "react";
 import {
   FlatList,
+  Keyboard,
   Modal,
   Pressable,
   StyleSheet,
@@ -106,6 +107,23 @@ export default function ChatSala({
   const [texto, setTexto] = useState("");
   // hoja para compartir un versiculo (texto o audio)
   const [compartir, setCompartir] = useState(false);
+  // Abrir la hoja con el teclado del chat abierto la dejaba mal en Android
+  // (quedaba subida, con un espacio vacio abajo, y la X no respondia):
+  // primero se cierra el teclado y recien despues se abre la hoja
+  const abrirCompartir = () => {
+    if (!Keyboard.isVisible()) return setCompartir(true);
+    const sub = Keyboard.addListener("keyboardDidHide", () => {
+      sub.remove();
+      clearTimeout(porSiAcaso);
+      setCompartir(true);
+    });
+    // por si el aviso de "teclado cerrado" no llega
+    const porSiAcaso = setTimeout(() => {
+      sub.remove();
+      setCompartir(true);
+    }, 400);
+    Keyboard.dismiss();
+  };
   // llego desde la Biblia: se abre sola cuando la pantalla ya entro
   useEffect(() => {
     if (!versoInicial) return;
@@ -436,7 +454,7 @@ export default function ChatSala({
               para memorizar): no se repite el boton */}
           {!lider && (
             <Pressable
-              onPress={() => setCompartir(true)}
+              onPress={abrirCompartir}
               style={({ pressed }) => [
                 styles.versiculo,
                 pressed && styles.presionado,
