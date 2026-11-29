@@ -208,7 +208,7 @@ export default function AnunciosView({
             </Text>
             <Text style={styles.cultoFecha}>
               {cultoCancelado
-                ? cultoCancelado.descripcion || "Este día no habrá culto"
+                ? cultoCancelado.titulo || "Culto cancelado" // el motivo va en el anuncio
                 : (culto.horario.nombre ?? fechaCulto)}
             </Text>
           </View>

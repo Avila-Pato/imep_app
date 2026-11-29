@@ -189,7 +189,7 @@ export default function TarjetaIglesia() {
               <Text style={styles.fichaLugar} numberOfLines={1}>
                 {/* el nombre del culto, o de que iglesia es (no "Templo principal") */}
                 {cancelado
-                  ? cancelado.descripcion || "Este día no habrá culto"
+                  ? cancelado.titulo || "Culto cancelado" // el motivo va en el anuncio
                   : (culto.horario.nombre ?? `Culto en ${iglesia.sede}`)}
               </Text>
             </View>
