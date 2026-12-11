@@ -36,6 +36,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
+import ModalInvitado from "./ModalInvitado";
 import PasoCargando from "./pasos/PasoCargando";
 import PasoCuenta from "./pasos/PasoCuenta";
 import PasoFunciones from "./pasos/PasoFunciones";
@@ -44,7 +45,6 @@ import PasoGuiaPastor from "./pasos/PasoGuiaPastor";
 import PasoHistorias from "./pasos/PasoHistorias";
 import PasoHorarios from "./pasos/PasoHorarios";
 import PasoIglesia from "./pasos/PasoIglesia";
-import PasoMotivos from "./pasos/PasoMotivos";
 import PasoNombre from "./pasos/PasoNombre";
 import PasoRol from "./pasos/PasoRol";
 import PasoVersiones from "./pasos/PasoVersiones";
@@ -61,8 +61,6 @@ const pasosPara = (rol?: RolIglesia) => {
     PasoRol,
     // el pastor: sus iglesias y despues los dias y horarios de culto
     ...(pastor ? [PasoIglesia, PasoHorarios] : []),
-    // "¿Qué te trae aquí?" no aplica al pastor
-    ...(pastor ? [] : [PasoMotivos]),
     PasoFunciones,
     // el pastor recibe una guia detallada de como administrar
     ...(pastor ? [PasoGuiaPastor] : []),
@@ -123,6 +121,8 @@ export default function BienvenidaScreen() {
     null,
   );
   const cargando = yaTiene || paso === PASOS.length;
+  // llego con invitacion: al abrir se le dice a donde lo invitaron (una vez)
+  const [avisoVisto, setAvisoVisto] = useState(false);
 
   const ir = (nuevo: number) => {
     setAvanza(nuevo > paso);
@@ -157,11 +157,26 @@ export default function BienvenidaScreen() {
   // de estado (traen sus propias barras y margenes)
   if (paso === 0) {
     return (
-      <PasoHistorias
-        onSeguir={() => ir(1)}
-        onYaTiene={() => setYaTiene(true)}
-        onCuentaNueva={(correo) => setCuentaNueva({ correo })}
-      />
+      <>
+        <PasoHistorias
+          onSeguir={() => ir(1)}
+          onYaTiene={() => setYaTiene(true)}
+          onCuentaNueva={(correo) => setCuentaNueva({ correo })}
+        />
+        {!!invitacion && !avisoVisto && (
+          <ModalInvitado
+            codigo={invitacion}
+            // empieza directo por su nombre (la presentacion ya la vio
+            // quien lo invito)
+            onEmpezar={() => {
+              setAvisoVisto(true);
+              ir(1);
+            }}
+            // queda en la bienvenida, donde esta «Entra con Google»
+            onYaTengoCuenta={() => setAvisoVisto(true)}
+          />
+        )}
+      </>
     );
   }
 

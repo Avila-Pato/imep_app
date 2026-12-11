@@ -10,15 +10,15 @@ import MapView, { MapStyleElement, PROVIDER_GOOGLE } from "react-native-maps";
 // Solo en la app compilada (lleva nuestra clave, firmada con nuestra huella).
 // En Expo Go el mapa de Google sale vacio (no tiene la clave): ahi se siguen
 // usando las teselas, para poder probar mientras se desarrolla
-// APAGADO por ahora: en la version de Play el mapa de Google salia negro
-// (Google rechaza la clave: facturacion o huellas). Mientras tanto se usan
-// las teselas (Esri / OpenStreetMap), que no necesitan clave. Para volver al
-// de Google, cambiar USAR_GOOGLE a true (cuando se vea bien en Play)
-const USAR_GOOGLE = false;
-export const HAY_MAPA_NATIVO =
-  USAR_GOOGLE &&
+// La version de Play ya tiene su huella y la facturacion en Google Cloud.
+// Por ahora el de Google se usa solo para ELEGIR la ubicacion (SelectorMapa).
+// Las tarjetas siguen con las teselas (Esri / OpenStreetMap): para pasarlas
+// al de Google, cambiar GOOGLE_EN_TARJETAS a true
+export const HAY_MAPA_GOOGLE =
   Constants.executionEnvironment !== ExecutionEnvironment.StoreClient &&
   !!process.env.EXPO_PUBLIC_GOOGLE_MAPS_KEY;
+const GOOGLE_EN_TARJETAS = false;
+export const HAY_MAPA_NATIVO = GOOGLE_EN_TARJETAS && HAY_MAPA_GOOGLE;
 
 export type MapaNativoRef = {
   irA: (lat: number, lng: number, zoom?: number) => void;

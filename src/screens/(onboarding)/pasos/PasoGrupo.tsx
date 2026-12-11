@@ -50,23 +50,11 @@ export default function PasoGrupo({ onSeguir }: { onSeguir: () => void }) {
   return (
     <Paso
       pie={
-        <>
-          <BotonPrincipal
-            texto={uniendo ? "Uniéndote…" : "Unirme a mi iglesia"}
-            onPress={usar}
-            deshabilitado={!valida || uniendo}
-          />
-          <Pressable
-            onPress={onSeguir}
-            hitSlop={8}
-            style={({ pressed }) => [
-              styles.despues,
-              pressed && styles.presionado,
-            ]}
-          >
-            <Text style={styles.despuesTexto}>Aún no tengo invitación</Text>
-          </Pressable>
-        </>
+        <BotonPrincipal
+          texto={uniendo ? "Uniéndote…" : "Unirme a mi iglesia"}
+          onPress={usar}
+          deshabilitado={!valida || uniendo}
+        />
       }
     >
       <Titulo texto="Únete a tu " destacado="iglesia" />
@@ -127,6 +115,20 @@ export default function PasoGrupo({ onSeguir }: { onSeguir: () => void }) {
           </Text>
         )
       )}
+
+      {/* justo debajo del campo, para que se vea (abajo se perdia) */}
+      <Pressable
+        onPress={onSeguir}
+        hitSlop={6}
+        style={({ pressed }) => [styles.despues, pressed && styles.presionado]}
+      >
+        <Octicons name="arrow-right" size={14} color={TEXT} />
+        <Text style={styles.despuesTexto}>Aún no tengo invitación</Text>
+      </Pressable>
+      <Text style={styles.despuesAyuda}>
+        Puedes seguir sin unirte. Cuando te llegue la invitación, ábrela o ve a
+        tu Perfil y toca «Tengo un código».
+      </Text>
     </Paso>
   );
 }
@@ -174,12 +176,26 @@ const styles = StyleSheet.create({
     color: TEXT,
   },
   despues: {
+    flexDirection: "row",
     alignItems: "center",
-    paddingVertical: SPACING / 2,
+    justifyContent: "center",
+    gap: SPACING * 0.8,
+    minHeight: 48,
+    marginTop: SPACING,
+    paddingHorizontal: SPACING * 1.4,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: BORDER,
+  },
+  despuesAyuda: {
+    fontSize: 12,
+    lineHeight: 17,
+    color: MUTED,
+    textAlign: "center",
   },
   despuesTexto: {
-    fontSize: 14,
-    fontWeight: "500",
-    color: MUTED,
+    fontSize: 15,
+    fontWeight: "600",
+    color: TEXT,
   },
 });

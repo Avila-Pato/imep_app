@@ -1,6 +1,6 @@
 import ConBordes from "@/components/ConBordes";
 import MapaNativo, {
-  HAY_MAPA_NATIVO,
+  HAY_MAPA_GOOGLE,
   MapaNativoRef,
 } from "@/components/MapaNativo";
 import {
@@ -21,6 +21,13 @@ import {
   lugarEn,
   ubicacionActual,
 } from "@/services/direcciones";
+import {
+  hayGoogle,
+  lugarDeGoogle,
+  nuevaSesion,
+  Sugerencia,
+  sugerenciasGoogle,
+} from "@/services/googlePlaces";
 import { aLatLng, aPixel, teselasVisibles } from "@/utils/mapa";
 import { useAltoTeclado } from "@/hooks/useEspacioBarra";
 import Octicons from "@expo/vector-icons/Octicons";
@@ -54,6 +61,20 @@ const ZOOM_MIN = 4;
 const ZOOM_MAX = MAPA_CLARO_ZOOM; // mapa claro: hasta ver cada casa
 const BORDE = 512; // teselas de mas alrededor: al arrastrar no se ve vacio
 
+// Un resultado del buscador: de Google (sugerencia, sin coordenadas aun) o
+// de OpenStreetMap (ya trae el punto)
+type Resultado = {
+  titulo: string;
+  detalle: string;
+  google?: Sugerencia;
+  lugar?: Lugar;
+};
+
+const deLugar = (l: Lugar): Resultado => {
+  const [titulo, ...resto] = l.direccion.split(", ");
+  return { titulo, detalle: resto.slice(0, 3).join(", "), lugar: l };
+};
+
 // Elegir la iglesia en el mapa: se arrastra el mapa hasta dejar el pin en el
 // templo y se confirma. Debajo se ve la direccion de ese punto
 export default function SelectorMapa({
@@ -74,7 +95,9 @@ export default function SelectorMapa({
   const [ubicando, setUbicando] = useState(false);
   // buscador del mapa (direcciones y lugares de referencia: plaza, colegio...)
   const [texto, setTexto] = useState("");
-  const [encontrados, setEncontrados] = useState<Lugar[]>([]);
+  const [encontrados, setEncontrados] = useState<Resultado[]>([]);
+  // Google cobra "escribir + elegir" como una sola busqueda si van juntos
+  const sesion = useRef(nuevaSesion());
   const [buscando, setBuscando] = useState(false);
   const [sinResultados, setSinResultados] = useState(false);
   // direccion escrita a mano (si la del mapa no es la correcta o no aparece):
@@ -99,16 +122,44 @@ export default function SelectorMapa({
     const q = texto.trim();
     if (q.length < 3) return;
     const ctrl = new AbortController();
-    const espera = setTimeout(() => {
-      setBuscando(true);
-      buscarDireccion(q, ctrl.signal, centro)
-        .then((r) => {
-          setEncontrados(r);
-          setSinResultados(!r.length);
-        })
-        .catch(() => {})
-        .finally(() => !ctrl.signal.aborted && setBuscando(false));
-    }, 700);
+    // OpenStreetMap: solo cuando se queda de escribir (sus reglas)
+    const google = hayGoogle();
+    const osm = () =>
+      buscarDireccion(q, ctrl.signal, centro).then((r) => r.map(deLugar));
+    const espera = setTimeout(
+      () => {
+        setBuscando(true);
+        // Google: sugerencias al tiro, como en Google Maps. Si falla (sin
+        // red, sin cupo), sigue con OpenStreetMap
+        (google
+          ? sugerenciasGoogle(q, sesion.current, ctrl.signal, centro)
+              .then((r): Resultado[] =>
+                r.map((g) => ({
+                  titulo: g.titulo,
+                  detalle: g.detalle,
+                  google: g,
+                })),
+              )
+              .then((r) => (r.length ? r : osm()))
+              .catch((e) => {
+                if (ctrl.signal.aborted) throw e;
+                console.warn(
+                  "[google autocompletar]",
+                  (e as Error)?.message ?? e,
+                );
+                return osm();
+              })
+          : osm()
+        )
+          .then((r) => {
+            setEncontrados(r);
+            setSinResultados(!r.length);
+          })
+          .catch(() => {})
+          .finally(() => !ctrl.signal.aborted && setBuscando(false));
+      },
+      google ? 300 : 700,
+    );
     return () => {
       clearTimeout(espera);
       ctrl.abort();
@@ -125,8 +176,42 @@ export default function SelectorMapa({
     setTexto("");
   };
 
+  // toco un resultado: el de Google se pide (trae el punto y la direccion corta)
+  const elegirResultado = async (r: Resultado) => {
+    if (r.lugar) return irA(r.lugar);
+    if (!r.google) return;
+    Keyboard.dismiss();
+    setBuscando(true);
+    try {
+      irA(await lugarDeGoogle(r.google, sesion.current));
+    } catch (e) {
+      console.warn("[google lugar]", (e as Error)?.message ?? e);
+      // sin Google: se busca el mismo texto en OpenStreetMap
+      const otros = await buscarDireccion(
+        `${r.titulo}, ${r.detalle}`,
+        undefined,
+        centro,
+      ).catch(() => []);
+      if (otros[0]) irA(otros[0]);
+      else setSinResultados(true);
+    } finally {
+      setBuscando(false);
+      sesion.current = nuevaSesion(); // la proxima busqueda es otra
+    }
+  };
+
+  // la direccion que ya se tiene para el centro (la del buscador es mejor
+  // que la que da el mapa: no se reemplaza)
+  // (va antes del efecto de abajo: los efectos corren en orden)
+  const lugarRef = useRef(lugar);
+  useEffect(() => {
+    lugarRef.current = lugar;
+  }, [lugar]);
+
   // la direccion del punto, cuando deja de mover el mapa
   useEffect(() => {
+    const ya = lugarRef.current;
+    if (ya && ya.lat === centro.lat && ya.lng === centro.lng) return;
     const ctrl = new AbortController();
     const espera = setTimeout(() => {
       lugarEn(centro.lat, centro.lng, ctrl.signal)
@@ -239,7 +324,7 @@ export default function SelectorMapa({
           {(insets) => (
             <View style={styles.contenedor}>
               {/* Mapa: Google en el telefono (se mueve con el dedo) */}
-              {HAY_MAPA_NATIVO && (
+              {HAY_MAPA_GOOGLE && (
                 <View style={styles.mapa}>
                   <MapaNativo
                     ref={nativo}
@@ -261,7 +346,7 @@ export default function SelectorMapa({
                 </View>
               )}
               {/* Mapa de la web: teselas que se arrastran con el mouse */}
-              {!HAY_MAPA_NATIVO && (
+              {!HAY_MAPA_GOOGLE && (
                 <GestureDetector gesture={gestos}>
                   <View
                     ref={mapaRef}
@@ -360,12 +445,11 @@ export default function SelectorMapa({
 
                 {(encontrados.length > 0 || sinResultados) && (
                   <View style={styles.lista}>
-                    {encontrados.map((l, i) => {
-                      const [nombre, ...resto] = l.direccion.split(", ");
+                    {encontrados.map((r, i) => {
                       return (
                         <Pressable
-                          key={`${l.lat}-${l.lng}-${i}`}
-                          onPress={() => irA(l)}
+                          key={`${r.google?.id ?? r.titulo}-${i}`}
+                          onPress={() => elegirResultado(r)}
                           style={({ pressed }) => [
                             styles.item,
                             i > 0 && styles.itemLinea,
@@ -377,11 +461,13 @@ export default function SelectorMapa({
                           </View>
                           <View style={styles.flex}>
                             <Text style={styles.itemTitulo} numberOfLines={1}>
-                              {nombre}
+                              {r.titulo}
                             </Text>
-                            <Text style={styles.itemSub} numberOfLines={1}>
-                              {resto.slice(0, 3).join(", ")}
-                            </Text>
+                            {!!r.detalle && (
+                              <Text style={styles.itemSub} numberOfLines={1}>
+                                {r.detalle}
+                              </Text>
+                            )}
                           </View>
                         </Pressable>
                       );
@@ -536,7 +622,7 @@ export default function SelectorMapa({
                   <Text style={styles.botonTexto}>Usar esta ubicación</Text>
                 </Pressable>
                 {/* el mapa de Google pone su propio logo */}
-                {!HAY_MAPA_NATIVO && (
+                {!HAY_MAPA_GOOGLE && (
                   <Text style={styles.atribucion}>
                     Esri, HERE, Garmin, USGS · © OpenStreetMap
                   </Text>

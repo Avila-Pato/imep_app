@@ -150,15 +150,53 @@ export async function lugarEn(
   signal?: AbortSignal,
 ): Promise<Lugar> {
   const direccion = await fetch(
-    `https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=es&zoom=18&lat=${lat}&lon=${lng}`,
+    `https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=es&zoom=18&addressdetails=1&lat=${lat}&lon=${lng}`,
     { signal, headers: { "User-Agent": "CongregaApp/1.0" } },
   )
     .then((r) => (r.ok ? r.json() : null))
-    .then((j: { display_name?: string } | null) => j?.display_name)
+    .then((j: Inverso | null) => (j ? direccionCorta(j) : undefined))
     .catch(() => undefined);
   return {
     direccion: direccion ?? `Ubicación ${lat.toFixed(5)}, ${lng.toFixed(5)}`,
     lat,
     lng,
   };
+}
+
+type Inverso = {
+  display_name?: string;
+  address?: Partial<
+    Record<
+      | "road"
+      | "pedestrian"
+      | "footway"
+      | "house_number"
+      | "neighbourhood"
+      | "suburb"
+      | "city_district"
+      | "city"
+      | "town"
+      | "village"
+      | "municipality",
+      string
+    >
+  >;
+};
+
+// OpenStreetMap da todo junto ("1234, Av. Los Pinos, Villa X, Maipú,
+// Provincia de Santiago, Región Metropolitana, 9250000, Chile"). Se deja lo
+// que sirve para llegar: "Av. Los Pinos 1234, Villa X, Maipú"
+function direccionCorta(j: Inverso): string | undefined {
+  const a = j.address;
+  if (!a) return j.display_name;
+  const calle = a.road ?? a.pedestrian ?? a.footway;
+  const ciudad = a.city ?? a.town ?? a.village ?? a.municipality;
+  const barrio = a.suburb ?? a.city_district ?? a.neighbourhood;
+  const partes = [
+    calle && (a.house_number ? `${calle} ${a.house_number}` : calle),
+    barrio !== ciudad ? barrio : undefined,
+    ciudad,
+  ].filter(Boolean);
+  // sin calle ni ciudad (campo, cerro): mejor la completa que nada
+  return partes.length >= 2 ? partes.join(", ") : j.display_name;
 }
