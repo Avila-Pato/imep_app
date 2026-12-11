@@ -11,14 +11,9 @@ import {
 } from "@/constants/constans";
 import { IconName } from "@/types/typesCronogramas";
 import Octicons from "@expo/vector-icons/Octicons";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from "react-native-reanimated";
+import Animated, { Easing, LinearTransition } from "react-native-reanimated";
 
 type Props<T extends string> = {
   opciones: { id: T; label: string; icono?: IconName }[];
@@ -30,7 +25,10 @@ type Props<T extends string> = {
 
 type Medida = { x: number; ancho: number };
 
-const SUAVE = { duration: 260, easing: Easing.out(Easing.cubic) };
+// al cambiar de tab, la pastilla (o la linea) se desliza a su nuevo lugar
+const DESLIZAR = LinearTransition.duration(260).easing(
+  Easing.out(Easing.cubic),
+);
 
 // Tabs de texto con linea roja bajo el activo (para cambiar de vista en una pantalla).
 // La linea se desliza de un tab al otro.
@@ -43,25 +41,13 @@ export default function TabsSuperiores<T extends string>({
   const pastilla = variante === "pastilla";
   // posicion y ancho de cada tab (se miden al dibujarse)
   const [medidas, setMedidas] = useState<Partial<Record<T, Medida>>>({});
-  const x = useSharedValue(0);
-  const ancho = useSharedValue(0);
-  const visible = useSharedValue(0);
-
-  useEffect(() => {
-    const m = medidas[activo];
-    if (!m) return;
-    // la primera vez se ubica sin animar; despues se desliza
-    const primera = visible.get() === 0;
-    x.set(primera ? m.x : withTiming(m.x, SUAVE));
-    ancho.set(primera ? m.ancho : withTiming(m.ancho, SUAVE));
-    visible.set(1);
-  }, [activo, medidas, x, ancho, visible]);
-
-  const lineaStyle = useAnimatedStyle(() => ({
-    opacity: visible.get(),
-    width: ancho.get(),
-    transform: [{ translateX: x.get() }],
-  }));
+  // La pastilla se dibuja directo con la medida del tab activo (antes
+  // dependia de una animacion que a veces no se pintaba al entrar: el texto
+  // activo quedaba oscuro sobre fondo oscuro). Solo el cambio se anima
+  const m = medidas[activo];
+  const lineaStyle = m ? { left: m.x, width: m.ancho } : { width: 0 };
+  // sin medir aun: el texto activo en claro (todavia no hay pastilla blanca)
+  const conFondo = !!m;
 
   return (
     <View
@@ -72,6 +58,7 @@ export default function TabsSuperiores<T extends string>({
       {pastilla && (
         <Animated.View
           pointerEvents="none"
+          layout={DESLIZAR}
           style={[styles.fondoActivo, lineaStyle]}
         />
       )}
@@ -98,7 +85,7 @@ export default function TabsSuperiores<T extends string>({
               <Octicons
                 name={o.icono}
                 size={16}
-                color={esActivo ? DARK_BG : MUTED}
+                color={esActivo ? (conFondo ? DARK_BG : TEXT) : MUTED}
               />
             )}
             <Text
@@ -109,7 +96,11 @@ export default function TabsSuperiores<T extends string>({
               minimumFontScale={0.7}
               style={
                 pastilla
-                  ? [styles.pastillaTexto, esActivo && styles.pastillaActiva]
+                  ? [
+                      styles.pastillaTexto,
+                      esActivo &&
+                        (conFondo ? styles.pastillaActiva : styles.textoActivo),
+                    ]
                   : [styles.texto, esActivo && styles.textoActivo]
               }
             >
@@ -121,6 +112,7 @@ export default function TabsSuperiores<T extends string>({
       {!pastilla && (
         <Animated.View
           pointerEvents="none"
+          layout={DESLIZAR}
           style={[styles.linea, lineaStyle]}
         />
       )}

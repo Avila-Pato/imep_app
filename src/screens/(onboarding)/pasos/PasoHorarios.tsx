@@ -133,7 +133,7 @@ export default function PasoHorarios({ onSeguir }: { onSeguir: () => void }) {
                 {iglesia.sede}
               </Text>
               <Text style={styles.iglesiaDir} numberOfLines={1}>
-                {iglesia.direccion}
+                {iglesia.direccion || "Ubicación pendiente"}
               </Text>
             </View>
           </View>

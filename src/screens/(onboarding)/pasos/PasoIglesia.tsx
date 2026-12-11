@@ -87,7 +87,7 @@ export default function PasoIglesia({ onSeguir }: { onSeguir: () => void }) {
                   {i.sede}
                 </Text>
                 <Text style={styles.direccion} numberOfLines={2}>
-                  {i.direccion}
+                  {i.direccion || "Ubicación pendiente: la agregas después"}
                 </Text>
               </View>
               <Pressable

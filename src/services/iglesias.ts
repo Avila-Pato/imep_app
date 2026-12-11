@@ -11,8 +11,8 @@ type FilaIglesia = {
   nombre: string;
   lugar: string;
   direccion: string;
-  lat: number;
-  lng: number;
+  lat: number | null;
+  lng: number | null;
   horarios: HorarioCulto[] | null;
   logo?: string | null;
 };

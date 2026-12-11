@@ -40,10 +40,13 @@ export default function FormIglesia({
 }) {
   const [nombre, setNombre] = useState(inicial?.sede ?? "");
   const [elegido, setElegido] = useState<Lugar | null>(
-    inicial
+    inicial && inicial.lat != null && inicial.lng != null
       ? { direccion: inicial.direccion, lat: inicial.lat, lng: inicial.lng }
       : null,
   );
+  // "Agregar la ubicacion despues": se guarda sin ubicacion (sin mapa ni
+  // "Como llegar") y la pone cuando este en el templo
+  const [despues, setDespues] = useState(false);
   // "Usar mi ubicacion actual": null = no esta buscando
   const [ubicando, setUbicando] = useState<"buscando" | "sin-permiso" | null>(
     null,
@@ -80,22 +83,26 @@ export default function FormIglesia({
     }
   };
 
-  const elegir = (l: Lugar) => setElegido(l);
+  const elegir = (l: Lugar) => {
+    setElegido(l);
+    setDespues(false);
+  };
 
   const sinNombre = nombre.trim().length < 2;
-  const listo = !sinNombre && !!elegido;
+  const listo = !sinNombre && (!!elegido || despues);
   // toco el boton sin completar: se le dice que falta (en vez de no hacer nada)
   const [falta, setFalta] = useState(false);
   const guardar = () => {
-    if (!listo || !elegido) return setFalta(true);
+    if (!listo) return setFalta(true);
     onGuardar({
       // lo demas de la iglesia (horarios...) se mantiene
       ...inicial,
       sede: nombre.trim(),
       lugar: inicial?.lugar ?? "Templo principal",
-      direccion: elegido.direccion,
-      lat: elegido.lat,
-      lng: elegido.lng,
+      // sin ubicacion (la agrega despues): sin direccion ni punto
+      direccion: elegido?.direccion ?? "",
+      lat: elegido?.lat ?? null,
+      lng: elegido?.lng ?? null,
       // URL: se mantiene; foto nueva: se sube; "": se quita
       logo,
     });
@@ -230,12 +237,47 @@ export default function FormIglesia({
               </View>
               <Octicons name="chevron-right" size={14} color={MUTED} />
             </Pressable>
+
+            {/* no esta en el templo ni sabe la direccion: la pone despues */}
+            {despues ? (
+              <View style={styles.despuesCaja}>
+                <View style={styles.encontradaFila}>
+                  <Octicons name="clock" size={15} color={TEXT} />
+                  <View style={styles.flex}>
+                    <Text style={styles.miUbicacionTitulo}>
+                      La agregas después
+                    </Text>
+                    <Text style={styles.miUbicacionTexto}>
+                      Cuando estés en tu iglesia, entra a Inicio y toca «Usar mi
+                      ubicación» para ubicarla. Mientras, los hermanos no verán
+                      el mapa ni «Cómo llegar».
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            ) : (
+              <Pressable
+                onPress={() => {
+                  setDespues(true);
+                  setFalta(false);
+                }}
+                hitSlop={6}
+                style={({ pressed }) => [
+                  styles.despuesBoton,
+                  pressed && styles.presionado,
+                ]}
+              >
+                <Text style={styles.despuesTexto}>
+                  Agregar la ubicación después
+                </Text>
+              </Pressable>
+            )}
           </>
         )}
       </View>
 
       {/* Logo (opcional): aparece cuando ya puso el nombre y la ubicacion */}
-      {!sinNombre && elegido && (
+      {!sinNombre && (elegido || despues) && (
         <View style={styles.campo}>
           <Text style={styles.etiqueta}>LOGO DE LA IGLESIA (OPCIONAL)</Text>
           <View style={styles.logoFila}>
@@ -289,7 +331,7 @@ export default function FormIglesia({
           <Text style={styles.faltaTexto}>
             {sinNombre
               ? "Escribe el nombre de tu iglesia para continuar."
-              : "Elige dónde está tu iglesia para continuar."}
+              : "Elige dónde está tu iglesia, o toca «Agregar la ubicación después»."}
           </Text>
         </View>
       )}
@@ -357,6 +399,24 @@ const styles = StyleSheet.create({
   },
   inputFalta: {
     borderBottomColor: PRIMARY,
+  },
+  despuesBoton: {
+    alignItems: "center",
+    paddingVertical: SPACING,
+  },
+  despuesTexto: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: MUTED,
+    textDecorationLine: "underline",
+  },
+  despuesCaja: {
+    padding: SPACING * 1.4,
+    borderRadius: 14,
+    backgroundColor: SURFACE,
+    borderWidth: 1,
+    borderStyle: "dashed",
+    borderColor: MUTED,
   },
   falta: {
     flexDirection: "row",

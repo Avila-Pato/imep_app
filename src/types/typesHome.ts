@@ -16,9 +16,10 @@ export type Iglesia = {
   sede: string;
   lugar: string;
   direccion: string; // se usa en "Como llegar" (Google/Apple ubican el numero exacto)
-  // Ubicacion del templo para dibujar el mapa
-  lat: number;
-  lng: number;
+  // Ubicacion del templo para dibujar el mapa. null = el pastor aun no la
+  // agrega (la puede poner despues): sin mapa ni "Como llegar"
+  lat: number | null;
+  lng: number | null;
   // logo (opcional): se ve en el pin del mapa. URL https, o la foto del
   // telefono mientras se sube. "" = el pastor lo quito
   logo?: string;

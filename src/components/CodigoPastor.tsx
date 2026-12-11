@@ -18,22 +18,20 @@ import {
   useEsPastor,
   useEstudios,
 } from "@/store/estudios";
-import { codigoVisible } from "@/utils/invitacion";
+import { codigoVisible, mensajeInvitacion } from "@/utils/invitacion";
 import Octicons from "@expo/vector-icons/Octicons";
-import * as Clipboard from "expo-clipboard";
-import { Href, router } from "expo-router";
-import { useEffect, useState } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { useEffect } from "react";
+import { Modal, Pressable, Share, StyleSheet, Text, View } from "react-native";
 
-// Al entrar por primera vez, el pastor ve su codigo de invitacion y DONDE
-// lo encontrara siempre (Perfil › Codigo de la iglesia). Una sola vez
+// Al entrar por primera vez, el pastor ve su codigo y puede mandar la
+// invitacion (enlace para descargar/abrir la app + el codigo). Se le cuenta
+// DONDE lo encontrara siempre (Perfil › Codigo de la iglesia). Una sola vez
 export default function CodigoPastor() {
   const esPastor = useEsPastor();
   const visto = useCodigoVisto();
   const { iglesia, codigos } = useEstudios("iglesia", "codigos");
   const general = codigos.general;
   const mostrar = esPastor && !visto && !!iglesia;
-  const [copiado, setCopiado] = useState(false);
 
   // el codigo se crea en el servidor (igual que en el panel)
   useEffect(() => {
@@ -43,14 +41,13 @@ export default function CodigoPastor() {
   if (!mostrar) return null;
 
   const cerrar = () => marcarCodigoVisto();
-  const verEnPerfil = () => {
-    marcarCodigoVisto();
-    router.push("/perfil" as Href);
-  };
-  const copiar = async () => {
+  // la invitacion completa: con el enlace descargan o abren Congrega y el
+  // codigo ya va adentro (WhatsApp, SMS...)
+  const enviar = () => {
     if (!general) return;
-    await Clipboard.setStringAsync(codigoVisible(general.codigo));
-    setCopiado(true);
+    Share.share({
+      message: mensajeInvitacion(iglesia?.sede ?? "mi iglesia", general.codigo),
+    }).catch(() => {});
   };
 
   return (
@@ -71,8 +68,8 @@ export default function CodigoPastor() {
               </View>
               <Text style={styles.titulo}>Tu código de invitación</Text>
               <Text style={styles.texto}>
-                Compártelo con los hermanos: lo escriben al registrarse y entran
-                a {iglesia?.sede ?? "tu iglesia"}.
+                Envíales la invitación: con el enlace descargan o abren Congrega
+                y entran a {iglesia?.sede ?? "tu iglesia"} con este código.
               </Text>
 
               {/* el codigo, grande */}
@@ -103,38 +100,23 @@ export default function CodigoPastor() {
                   </View>
                 </View>
                 <Text style={styles.ayuda}>
-                  Arriba, en tu panel. Ahí también puedes compartirlo por
-                  WhatsApp o mostrar el QR en el culto.
+                  Si necesitas tu código otra vez, en tu Perfil puedes verlo,
+                  enviar la invitación o mostrar el QR en el culto.
                 </Text>
               </View>
 
               <View style={styles.botones}>
                 <Pressable
-                  onPress={copiar}
+                  onPress={enviar}
                   disabled={!general}
                   style={({ pressed }) => [
-                    styles.secundario,
+                    styles.principal,
                     !general && styles.apagado,
                     pressed && styles.presionado,
                   ]}
                 >
-                  <Octicons
-                    name={copiado ? "check" : "copy"}
-                    size={14}
-                    color={TEXT}
-                  />
-                  <Text style={styles.secundarioTexto}>
-                    {copiado ? "Copiado" : "Copiar"}
-                  </Text>
-                </Pressable>
-                <Pressable
-                  onPress={verEnPerfil}
-                  style={({ pressed }) => [
-                    styles.principal,
-                    pressed && styles.presionado,
-                  ]}
-                >
-                  <Text style={styles.principalTexto}>Ver en mi perfil</Text>
+                  <Octicons name="share-android" size={15} color={DARK_BG} />
+                  <Text style={styles.principalTexto}>Enviar invitación</Text>
                 </Pressable>
               </View>
               <Pressable onPress={cerrar} hitSlop={8} style={styles.despues}>
@@ -247,24 +229,10 @@ const styles = StyleSheet.create({
     gap: SPACING,
     marginTop: SPACING / 2,
   },
-  secundario: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 7,
-    minHeight: 50,
-    paddingHorizontal: SPACING * 1.8,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: BORDER,
-  },
-  secundarioTexto: {
-    fontFamily: FUENTE.semibold,
-    fontSize: 14,
-    color: TEXT,
-  },
   principal: {
     flex: 1,
+    flexDirection: "row",
+    gap: 8,
     minHeight: 50,
     borderRadius: 16,
     alignItems: "center",

@@ -8,7 +8,9 @@ import {
   TEXT,
   ELEVADO,
 } from "@/constants/constans";
+import { ubicacionActual } from "@/services/direcciones";
 import {
+  actualizarIglesia,
   elegirIglesia,
   esActiva,
   useEsPastor,
@@ -21,6 +23,7 @@ import { abrirComoLlegar } from "@/utils/mapa";
 import Octicons from "@expo/vector-icons/Octicons";
 import { useState } from "react";
 import {
+  ActivityIndicator,
   Pressable,
   ScrollView,
   Share,
@@ -68,8 +71,11 @@ export default function TarjetaIglesia() {
         culto
           ? ` · ${culto.horario.nombre ?? "Culto"} ${culto.cuando.toLowerCase()} a las ${culto.horario.hora}`
           : ""
-      }\n${iglesia.direccion}`,
+      }${iglesia.direccion ? `\n${iglesia.direccion}` : ""}`,
     });
+
+  // el pastor la creo sin ubicacion ("la agrego despues")
+  const conUbicacion = iglesia.lat != null && iglesia.lng != null;
 
   return (
     <View style={styles.bloque}>
@@ -119,15 +125,36 @@ export default function TarjetaIglesia() {
         </ScrollView>
       )}
       <View style={styles.tarjeta}>
-        <MapaIglesia
-          lat={iglesia.lat}
-          lng={iglesia.lng}
-          ancho={ANCHO}
-          alto={ALTO}
-          etiqueta={iglesia.sede}
-          focoY={0.56}
-          logo={iglesia.logo || undefined}
-        />
+        {conUbicacion ? (
+          <MapaIglesia
+            lat={iglesia.lat!}
+            lng={iglesia.lng!}
+            ancho={ANCHO}
+            alto={ALTO}
+            etiqueta={iglesia.sede}
+            focoY={0.56}
+            logo={iglesia.logo || undefined}
+          />
+        ) : (
+          <SinUbicacion
+            esPastor={esPastor}
+            conCulto={!!culto}
+            onElegir={() => setEditando(true)}
+            onUbicar={async () => {
+              const l = await ubicacionActual();
+              if (!l) return false;
+              if (iglesia.id) {
+                actualizarIglesia(iglesia.id, {
+                  ...iglesia,
+                  direccion: l.direccion,
+                  lat: l.lat,
+                  lng: l.lng,
+                });
+              }
+              return true;
+            }}
+          />
+        )}
 
         {/* Arriba: cambiar ubicacion (pastor) y botones */}
         <View style={styles.arriba}>
@@ -135,13 +162,16 @@ export default function TarjetaIglesia() {
             <Pressable
               onPress={() => setEditando(true)}
               hitSlop={8}
+              // con texto: solo el lapiz pasaba desapercibido
               style={({ pressed }) => [
-                styles.redondo,
+                styles.editar,
                 pressed && styles.presionado,
               ]}
-              accessibilityLabel="Cambiar ubicación de la iglesia"
+              accessibilityLabel="Editar la iglesia y su ubicación"
             >
-              <Octicons name="pencil" size={13} color={TEXT} />
+              {/* blanco fijo: va sobre el mapa con fondo oscuro (tambien en modo claro) */}
+              <Octicons name="pencil" size={12} color="#FFFFFF" />
+              <Text style={styles.editarTexto}>Editar</Text>
             </Pressable>
           ) : (
             <View />
@@ -158,18 +188,20 @@ export default function TarjetaIglesia() {
             >
               <Octicons name="share-android" size={13} color={TEXT} />
             </Pressable>
-            <Pressable
-              onPress={() =>
-                abrirComoLlegar(iglesia.lat, iglesia.lng, iglesia.direccion)
-              }
-              style={({ pressed }) => [
-                styles.llegar,
-                pressed && styles.presionado,
-              ]}
-            >
-              <Octicons name="arrow-up-right" size={12} color="#FFFFFF" />
-              <Text style={styles.llegarTexto}>Cómo llegar</Text>
-            </Pressable>
+            {conUbicacion && (
+              <Pressable
+                onPress={() =>
+                  abrirComoLlegar(iglesia.lat!, iglesia.lng!, iglesia.direccion)
+                }
+                style={({ pressed }) => [
+                  styles.llegar,
+                  pressed && styles.presionado,
+                ]}
+              >
+                <Octicons name="arrow-up-right" size={12} color="#FFFFFF" />
+                <Text style={styles.llegarTexto}>Cómo llegar</Text>
+              </Pressable>
+            )}
           </View>
         </View>
 
@@ -206,7 +238,128 @@ export default function TarjetaIglesia() {
   );
 }
 
+// En lugar del mapa, mientras la iglesia no tiene ubicacion. El pastor la
+// pone con un toque cuando esta en el templo (o la elige en el mapa)
+function SinUbicacion({
+  esPastor,
+  conCulto,
+  onElegir,
+  onUbicar,
+}: {
+  esPastor: boolean;
+  conCulto: boolean; // abajo va la ficha del proximo culto
+  onElegir: () => void;
+  onUbicar: () => Promise<boolean>; // false = no dio permiso
+}) {
+  const [estado, setEstado] = useState<
+    "listo" | "buscando" | "sin-permiso" | "error"
+  >("listo");
+  const ubicar = async () => {
+    setEstado("buscando");
+    try {
+      setEstado((await onUbicar()) ? "listo" : "sin-permiso");
+    } catch {
+      setEstado("error");
+    }
+  };
+  return (
+    <View style={[styles.sinUbicacion, conCulto && styles.sinUbicacionCulto]}>
+      <Octicons name="location" size={18} color={MUTED} />
+      <Text style={styles.sinUbicacionTitulo}>
+        {esPastor
+          ? "Agrega la ubicación de tu iglesia"
+          : "Tu iglesia aún no tiene ubicación"}
+      </Text>
+      {esPastor ? (
+        <>
+          <Text style={styles.sinUbicacionTexto} numberOfLines={2}>
+            {estado === "sin-permiso"
+              ? "Sin permiso de ubicación: actívalo en los ajustes o elígela en el mapa."
+              : estado === "error"
+                ? "No se pudo obtener la ubicación. Revisa tu conexión."
+                : "¿Estás en la iglesia? Usa tu ubicación actual."}
+          </Text>
+          <View style={styles.sinUbicacionBotones}>
+            <Pressable
+              onPress={ubicar}
+              disabled={estado === "buscando"}
+              style={({ pressed }) => [
+                styles.ubicarBoton,
+                pressed && styles.presionado,
+              ]}
+            >
+              {estado === "buscando" ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <Octicons name="location" size={12} color="#FFFFFF" />
+              )}
+              <Text style={styles.llegarTexto}>Usar mi ubicación</Text>
+            </Pressable>
+            <Pressable
+              onPress={onElegir}
+              hitSlop={6}
+              style={({ pressed }) => pressed && styles.presionado}
+            >
+              <Text style={styles.elegirTexto}>Elegir en el mapa</Text>
+            </Pressable>
+          </View>
+        </>
+      ) : (
+        <Text style={styles.sinUbicacionTexto} numberOfLines={2}>
+          Cuando tu pastor la agregue, aquí verás el mapa y «Cómo llegar».
+        </Text>
+      )}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  sinUbicacion: {
+    ...StyleSheet.absoluteFill,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+    paddingHorizontal: SPACING * 2,
+    paddingTop: SPACING * 3, // bajo los botones de arriba
+  },
+  sinUbicacionCulto: {
+    justifyContent: "flex-start",
+    paddingTop: SPACING * 1.4,
+    paddingBottom: 80, // sobre la ficha del proximo culto
+  },
+  sinUbicacionTitulo: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: TEXT,
+    textAlign: "center",
+  },
+  sinUbicacionTexto: {
+    fontSize: 12,
+    color: MUTED,
+    textAlign: "center",
+  },
+  sinUbicacionBotones: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACING * 1.6,
+    marginTop: 4,
+  },
+  ubicarBoton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    minHeight: 32,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+    backgroundColor: PRIMARY,
+  },
+  elegirTexto: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: TEXT,
+    textDecorationLine: "underline",
+  },
+
   fichaTachada: {
     textDecorationLine: "line-through",
     opacity: 0.5,
@@ -271,6 +424,22 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "rgba(0,0,0,0.6)",
+  },
+  editar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    minHeight: 32,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+    backgroundColor: "rgba(0,0,0,0.6)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.25)",
+  },
+  editarTexto: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#FFFFFF",
   },
   llegar: {
     flexDirection: "row",
